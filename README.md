@@ -24,14 +24,14 @@ Ein Katalog für **Netflix, Disney+, Prime Video und Apple TV**: jeder Film und 
 **Voraussetzungen:** Docker ([OrbStack](https://orbstack.dev) ist auf Apple Silicon schlank und startet mit dem Mac, alternativ Docker Desktop mit *Start Docker Desktop when you sign in*), `git`, Tailscale.
 
 ```bash
-git clone git@github.com:<dein-user>/streambuddy.git ~/streambuddy
+git clone git@github.com:devdorn/streambuddy.git ~/streambuddy
 cd ~/streambuddy
 cp .env.example .env
-# In .env ein langes POSTGRES_PASSWORD setzen, z. B.:
 sed -i '' "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
-
 docker compose up -d --build
 ```
+
+Die `sed`-Zeile setzt ein zufälliges Datenbank-Passwort in der `.env`. Die Befehlsblöcke enthalten bewusst keine `#`-Kommentare, weil zsh sie beim Einfügen nicht als Kommentar erkennt.
 
 Beim ersten Start lädt der Worker sofort den kompletten Katalog. Das dauert je nach Umfang etwa 10 bis 30 Minuten. Den Fortschritt siehst du mit `docker compose logs -f worker`.
 
@@ -81,9 +81,9 @@ Wirklich wertvoll sind nur deine eigenen Daten (`user_title_state`, `hide_rules`
 
 ```bash
 npm install
-DATABASE_URL=pglite://./.data/pglite npm run seed   # Demo-Daten, kein Server nötig
-DATABASE_URL=pglite://./.data/pglite npm run dev    # http://localhost:3000
-npm test                                            # Sync-Tests gegen simulierten JustWatch-Server
+DATABASE_URL=pglite://./.data/pglite npm run seed
+DATABASE_URL=pglite://./.data/pglite npm run dev
+npm test
 npm run typecheck
 ```
 
