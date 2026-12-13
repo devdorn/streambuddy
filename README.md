@@ -7,6 +7,8 @@ One catalog for **Netflix, Disney+, Prime Video and Apple TV**: every movie and 
 - **Installable as an app (PWA)** on iPhone, iPad and Android via *Add to Home Screen*.
 - **Works for your country**: `COUNTRY=DE` (default), `AT`, `US`, `GB`, `FR`, … selects the catalog, the local title and the age rating system.
 
+![Streambuddy catalog: one entry per title across Netflix, Disney+, Prime Video and Apple TV, with age rating, IMDb and Rotten Tomatoes stars, filters and marks](docs/screenshot.jpg)
+
 > **Please read [Disclaimer](#disclaimer) first.** Streambuddy uses JustWatch's unofficial web endpoint. It is meant for personal use on your own machine, not as a public service.
 
 ## Features
