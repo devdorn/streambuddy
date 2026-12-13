@@ -33,7 +33,7 @@ docker compose up -d --build
 
 Die Datenbank liegt danach in `~/Code/streambuddy/data/postgres`. Die `sed`-Zeile setzt ein zufälliges Datenbank-Passwort in der `.env`. Die Befehlsblöcke enthalten bewusst keine `#`-Kommentare, weil zsh sie beim Einfügen nicht als Kommentar erkennt.
 
-Beim ersten Start lädt der Worker sofort den kompletten Katalog. Das dauert je nach Umfang etwa 10 bis 30 Minuten. Den Fortschritt siehst du mit `docker compose logs -f worker`.
+Beim ersten Start lädt der Worker sofort den kompletten Katalog. Das dauert etwa 10 Minuten. Den Fortschritt siehst du mit `docker compose logs -f worker`.
 
 **Aufrufen:** `http://<name-des-mac-mini>:3000` von jedem Gerät in deinem Tailnet.
 

@@ -4,6 +4,7 @@ import { hideRules, profiles, syncRuns } from "@/lib/db/schema";
 import { catalogStats, listGenres, PROFILE_ID } from "@/lib/catalog";
 import { providerByKey } from "@/lib/providers";
 import { addRule, deleteRule, requestSync, setUnratedPasses } from "../actions";
+import { formatDuration, formatWhen } from "@/lib/sync-status";
 
 export const dynamic = "force-dynamic";
 
@@ -145,16 +146,26 @@ export default async function SettingsPage() {
           <button disabled={busy} className="rounded-lg bg-paper px-4 py-2 font-semibold text-night hover:bg-white disabled:cursor-not-allowed disabled:opacity-50">
             {busy ? "Sync in progress" : "Sync now"}
           </button>
-          <p className="text-sm text-mute">The worker picks up the request within 15 seconds. A full sync takes about 10 to 30 minutes.</p>
+          <p className="text-sm text-mute">The worker picks up the request within 15 seconds. A full sync takes about 10 minutes.</p>
         </form>
         <ul className="mt-6 flex flex-col divide-y divide-line text-sm">
           {runs.map((r) => (
             <li key={r.id} className="flex flex-col gap-1 py-3">
-              <div className="flex flex-wrap gap-x-4">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 tabular">
                 <span className={r.status === "failed" ? "text-warn" : r.status === "success" ? "text-paper" : "text-lamp"}>
                   {r.status[0].toUpperCase() + r.status.slice(1)}
                 </span>
-                <span className="text-mute tabular">{fmt(r.startedAt ?? r.requestedAt)}</span>
+                <span className="text-mute">{fmt(r.startedAt ?? r.requestedAt)}</span>
+                {r.finishedAt && r.startedAt && (
+                  <span className="text-mute">
+                    finished {formatWhen(r.finishedAt).replace(/^(today|yesterday), /, "")} after {formatDuration(r.startedAt, r.finishedAt)}
+                  </span>
+                )}
+                {typeof (r.stats as { catalog?: { titles?: number } } | null)?.catalog?.titles === "number" && (
+                  <span className="text-mute">
+                    {(r.stats as { catalog: { titles: number } }).catalog.titles.toLocaleString("en-US")} titles
+                  </span>
+                )}
                 <span className="text-mute">{r.trigger}</span>
               </div>
               {r.error && <pre className="whitespace-pre-wrap text-xs text-warn/90">{r.error}</pre>}

@@ -73,3 +73,19 @@ describe("IMDb dataset parser", () => {
     expect(m.get("tt1160419")).toEqual({ rating: 8, votes: 900000 });
   });
 });
+
+import { formatWhen, formatDuration } from "@/lib/sync-status";
+describe("sync time formatting (Europe/Berlin)", () => {
+  const B = "Europe/Berlin";
+  const now = new Date("2026-12-13T15:00:00Z"); // 16:00 in Berlin
+  it("today / yesterday / date", () => {
+    expect(formatWhen("2026-12-13T03:38:00Z", now, B)).toBe("today, 04:38");
+    expect(formatWhen("2026-12-12T03:38:00Z", now, B)).toBe("yesterday, 04:38");
+    expect(formatWhen("2026-12-01T03:38:00Z", now, B)).toBe("1 Dec, 04:38");
+    expect(formatWhen("2025-12-01T03:38:00Z", now, B)).toBe("1 Dec 2025, 04:38");
+  });
+  it("durations", () => {
+    expect(formatDuration("2026-12-13T15:06:00Z", "2026-12-13T15:14:16Z")).toBe("8 min");
+    expect(formatDuration("2026-12-13T15:06:00Z", "2026-12-13T15:06:40Z")).toBe("40 s");
+  });
+});

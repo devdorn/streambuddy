@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { browse, listGenres, parseFilters, PAGE_SIZE } from "@/lib/catalog";
 import { Filters, SearchBox } from "@/components/Filters";
 import { TitleCard } from "@/components/TitleCard";
+import { formatWhen, syncState, type SyncState } from "@/lib/sync-status";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ const HEADINGS: Record<string, string> = {
 export default async function BrowsePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const f = parseFilters(sp);
-  const [{ items, total }, genres] = await Promise.all([browse(f), listGenres()]);
+  const [{ items, total }, genres, sync] = await Promise.all([browse(f), listGenres(), syncState()]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const pageHref = (p: number) => {
@@ -45,9 +46,12 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
             <h1 id="results-heading" className="billing text-2xl font-semibold text-paper sm:text-4xl">
               {f.q ? `Results for “${f.q}”` : HEADINGS[f.status]}
             </h1>
-            <p className="shrink-0 text-sm text-mute tabular">
-              {total.toLocaleString("en-US")} {total === 1 ? "title" : "titles"}
-            </p>
+            <div className="flex shrink-0 flex-col items-end gap-0.5 text-right text-sm text-mute tabular">
+              <p>
+                {total.toLocaleString("en-US")} {total === 1 ? "title" : "titles"}
+              </p>
+              <SyncLine state={sync} />
+            </div>
           </div>
         </div>
 
@@ -87,6 +91,33 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
       </section>
     </div>
   );
+}
+
+function SyncLine({ state }: { state: SyncState }) {
+  const cls = "text-xs hover:text-paper";
+  switch (state.kind) {
+    case "never":
+      return null;
+    case "running":
+      return (
+        <Link href="/settings" className={`${cls} text-lamp`}>
+          Updating now
+        </Link>
+      );
+    case "failed":
+      return (
+        <Link href="/settings" className={`${cls} text-warn`} title="Open Settings to see the error">
+          Update failed {formatWhen(state.at)}
+          {state.lastOk ? `, data from ${formatWhen(state.lastOk)}` : ""}
+        </Link>
+      );
+    case "ok":
+      return (
+        <Link href="/settings" className={cls}>
+          Updated {formatWhen(state.at)}
+        </Link>
+      );
+  }
 }
 
 function EmptyState({ status, filtered }: { status: string; filtered: boolean }) {
