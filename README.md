@@ -143,6 +143,10 @@ test/                   tests incl. a simulated JustWatch endpoint
 
 The data model already supports several profiles (`profiles`, `profile_id`); the app currently uses one.
 
+## Contributing
+
+Bug reports and focused pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Disclaimer
 
 - Streambuddy is a personal project and is **not affiliated with or endorsed by** JustWatch, IMDb, Rotten Tomatoes, Netflix, Disney, Amazon or Apple. All trademarks belong to their owners.

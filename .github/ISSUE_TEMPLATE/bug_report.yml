@@ -1,0 +1,41 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: COUNTRY
+      placeholder: DE
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Sync (catalog, ratings, links)
+        - Catalog, search or filters
+        - Marks or hide rules
+        - Install, Docker or update
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error message
+      description: From `docker compose logs worker` or *Settings → Sync*. Remove anything private.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version (commit)
+      description: Output of `git log --oneline -1`
