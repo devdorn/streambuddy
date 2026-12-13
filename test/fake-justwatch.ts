@@ -8,6 +8,7 @@ export interface FakeTitle {
   packages: string[];
   imdb?: number;
   rt?: number;
+  countries?: string[];
 }
 
 export function makeCatalog(): FakeTitle[] {
@@ -29,6 +30,13 @@ export function makeCatalog(): FakeTitle[] {
     out.push({ id: `tm${200000 + i}`, type: "MOVIE", title: `Netflix Movie ${i}`, year: 2000 + (i % 25), genres: ["cmy"], packages: ["nfx"], imdb: 6.5 });
   for (let i = 0; i < 40; i++)
     out.push({ id: `ts${300000 + i}`, type: "SHOW", title: `Disney Show ${i}`, year: 2015 + (i % 10), genres: ["fml"], packages: ["dnp"] });
+  // 20 anime series (Japan) on Netflix, 10 kids' cartoons (Denmark) on Prime, 5 adult animation (US) on Netflix
+  for (let i = 0; i < 20; i++)
+    out.push({ id: `ts${500000 + i}`, type: "SHOW", title: `Anime Show ${i}`, year: 2010 + i, genres: ["ani", "act"], packages: ["nfx"], countries: ["JP"] });
+  for (let i = 0; i < 10; i++)
+    out.push({ id: `ts${600000 + i}`, type: "SHOW", title: `Brick Ninjas ${i}`, year: 2011 + i, genres: ["ani", "fml", "act"], packages: ["amp"], countries: ["DK", "CA"] });
+  for (let i = 0; i < 5; i++)
+    out.push({ id: `ts${700000 + i}`, type: "SHOW", title: `Adult Animation ${i}`, year: 2020 + i, genres: ["ani", "scf"], packages: ["nfx"], countries: ["US"] });
   for (let i = 0; i < 25; i++)
     out.push({ id: `ts${400000 + i}`, type: "SHOW", title: `Apple Show ${i}`, year: 2020 + (i % 6), genres: ["scf", "drm"], packages: ["atp"], imdb: 8.1, rt: 93 });
   return out;
@@ -68,7 +76,8 @@ function node(t: FakeTitle) {
   };
 }
 
-export function fakeFetcher(catalog: FakeTitle[], opts: { enrich?: "ok" | "error" } = {}) {
+export function fakeFetcher(catalog: FakeTitle[], opts: { enrich?: "ok" | "error"; countries?: "ok" | "error" } = {}) {
+  const byId = new Map(catalog.map((t) => [t.id, t]));
   let calls = 0;
   const fetcher = async (_url: string, init: RequestInit) => {
     calls++;
@@ -119,6 +128,13 @@ export function fakeFetcher(catalog: FakeTitle[], opts: { enrich?: "ok" | "error
             ],
           },
         };
+      return json({ data });
+    }
+    if (q.includes("query Countries")) {
+      if (opts.countries === "error") return json({ errors: [{ message: 'Cannot query field "productionCountries"' }] });
+      const data: Record<string, unknown> = {};
+      for (const [, alias, id] of q.matchAll(/(c\d+): node\(id: "([^"]+)"\)/g))
+        data[alias] = { content: { productionCountries: byId.get(id)?.countries ?? ["US"] } };
       return json({ data });
     }
     return new Response("unknown query", { status: 400 });

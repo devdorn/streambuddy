@@ -9,6 +9,15 @@ import { metaLine } from "@/components/TitleCard";
 
 export const dynamic = "force-dynamic";
 
+const regions = new Intl.DisplayNames(["en"], { type: "region" });
+function countryName(code: string) {
+  try {
+    return regions.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 export default async function TitlePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const n = Number(id);
@@ -107,6 +116,12 @@ export default async function TitlePage({ params }: { params: Promise<{ id: stri
                   </span>
                 ))}
               </dd>
+            </>
+          )}
+          {t.production_countries.length > 0 && (
+            <>
+              <dt className="text-mute">Country</dt>
+              <dd>{t.production_countries.map(countryName).join(", ")}</dd>
             </>
           )}
           {t.directors.length > 0 && (

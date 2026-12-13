@@ -5,7 +5,9 @@ import { enabledProviders, type ProviderKey } from "../providers";
 import {
   JustWatchClient,
   JwError,
+  countriesQuery,
   enrichmentQuery,
+  mapCountries,
   mapEnrichment,
   resolvePackages,
   type JwObjectType,
@@ -15,8 +17,8 @@ import { downloadImdbRatings } from "./imdb";
 
 const log = (...a: unknown[]) => console.log(`[sync ${new Date().toISOString()}]`, ...a);
 
-export type Phase = "catalog" | "enrich" | "imdb";
-const ALL_PHASES: Phase[] = ["catalog", "enrich", "imdb"];
+export type Phase = "catalog" | "enrich" | "countries" | "imdb";
+const ALL_PHASES: Phase[] = ["catalog", "enrich", "countries", "imdb"];
 
 export interface SyncOptions {
   phases?: Phase[];
@@ -53,6 +55,7 @@ export async function runSync(opts: SyncOptions = {}) {
     try {
       if (name === "catalog") stats.catalog = await syncCatalog(db, jw, startedAt, opts.quick);
       if (name === "enrich") stats.enrich = await syncEnrichment(db, jw);
+      if (name === "countries") stats.countries = await syncCountries(db, jw);
       if (name === "imdb") {
         if (process.env.IMDB_DATASET === "off") continue;
         stats.imdb = await syncImdb(db);
@@ -263,6 +266,40 @@ export async function syncEnrichment(db: DB, jw: JustWatchClient) {
     }
   }
   return { enriched: done, queued: todo.length };
+}
+
+/* ---------------------------------------------------------------- production countries (optional) */
+
+export async function syncCountries(db: DB, jw: JustWatchClient) {
+  if (process.env.JUSTWATCH_COUNTRIES === "off") return { skipped: "disabled" };
+  const todo = await db
+    .select({ id: titles.id, jwId: titles.jwId })
+    .from(titles)
+    .where(and(eq(titles.available, true), isNull(titles.countriesAt)))
+    .orderBy(sql`${titles.popularity} desc`);
+
+  let done = 0;
+  let withCountry = 0;
+  for (let i = 0; i < todo.length; i += 50) {
+    const batch = todo.slice(i, i + 50);
+    let data: Record<string, unknown>;
+    try {
+      data = await jw.gql<Record<string, unknown>>(countriesQuery(batch.map((b) => b.jwId)), { country: "DE" });
+    } catch (err) {
+      if (i === 0) return { skipped: `not supported by JustWatch right now (${(err as Error).message})` };
+      log("countries batch failed:", (err as Error).message);
+      continue;
+    }
+    const now = new Date();
+    for (const [j, b] of batch.entries()) {
+      const countries = mapCountries(data[`c${j}`]);
+      if (countries.length) withCountry++;
+      await db.update(titles).set({ productionCountries: countries, countriesAt: now }).where(eq(titles.id, b.id));
+      done++;
+    }
+    if (i > 0 && i % 5000 === 0) log(`countries: ${done}/${todo.length}`);
+  }
+  return { checked: done, withCountry };
 }
 
 /* ---------------------------------------------------------------- IMDb dataset (fills gaps, refreshes) */

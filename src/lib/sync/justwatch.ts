@@ -314,6 +314,23 @@ export function enrichmentQuery(ids: string[]) {
   return `query Enrich($country: Country!) {\n${parts.join("\n")}\n}`;
 }
 
+/** Production countries, batched via aliases. Separate from enrichment so one can fail alone. */
+export function countriesQuery(ids: string[]) {
+  const parts = ids.map(
+    (id, i) => `c${i}: node(id: ${JSON.stringify(id)}) {
+      ... on MovieOrShow { content(country: $country, language: "en") { productionCountries } }
+    }`,
+  );
+  return `query Countries($country: Country!) {\n${parts.join("\n")}\n}`;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function mapCountries(node: any): string[] {
+  const list = node?.content?.productionCountries;
+  if (!Array.isArray(list)) return [];
+  return [...new Set(list.filter((c: unknown) => typeof c === "string" && /^[A-Z]{2}$/i.test(c)).map((c: string) => c.toUpperCase()))];
+}
+
 export interface Enrichment {
   originalTitle: string | null;
   directors: string[];

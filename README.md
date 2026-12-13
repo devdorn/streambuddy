@@ -16,7 +16,7 @@ Ein Katalog für **Netflix, Disney+, Prime Video und Apple TV**: jeder Film und 
 | Filter | Dienst, Film/Serie, Genre, Jahr, Mindestbewertung IMDb / RT |
 | Sortierung | Popularität, IMDb, Rotten Tomatoes, neueste zuerst, zuletzt hinzugekommen, A–Z |
 | Markierungen | Favorite, Watchlist, Watched, Hide (ausblenden) |
-| Hide-Regeln | ganze Genres, Personen, Stichworte, Mindestbewertung IMDb bzw. RT (Favoriten und Watchlist bleiben immer sichtbar) |
+| Hide-Regeln | ganze Genres, Genre-Kombinationen (z. B. Animation + Kids & Family), Genre aus bestimmten Ländern (z. B. Animation aus JP, KR, CN, TW, HK = Anime), Personen, Stichworte, Mindestbewertung IMDb bzw. RT (Favoriten und Watchlist bleiben immer sichtbar) |
 | Pro Titel | Poster, Originaltitel, englische Beschreibung, Jahr, Laufzeit bzw. Staffeln, Genres, Regie, 3 Hauptdarsteller, IMDb- und RT-Sterne (5 Sterne, halbe Schritte, plus Rohwert) |
 
 ## Installation auf dem Mac Mini
@@ -54,6 +54,7 @@ Damit der Port nur noch im Tailnet und nicht mehr im Heimnetz erreichbar ist, tr
 | Status | `docker compose ps` |
 | Logs | `docker compose logs -f worker` bzw. `web` |
 | Sync sofort starten | Web-App → *Settings → Sync now*, oder `docker compose exec worker node dist/sync-cli.cjs` |
+| Nur einen Schritt ausführen (`catalog`, `enrich`, `countries`, `imdb`) | `docker compose exec worker node dist/sync-cli.cjs countries` |
 | Schnelltest-Sync (je Dienst ca. 2.000 Titel, löscht nichts) | `docker compose exec worker node dist/sync-cli.cjs --quick` |
 | Sync-Uhrzeit ändern | `SYNC_TIME=04:30` in `.env`, dann `docker compose up -d` |
 | Update auf neueste Version | `./scripts/update.sh` |
@@ -91,7 +92,8 @@ Wirklich wertvoll sind nur deine eigenen Daten (`user_title_state`, `hide_rules`
 1. **Katalog:** Pro Dienst und Typ (Film/Serie) werden alle Abo-Titel für Deutschland abgefragt. JustWatch liefert pro Abfrage höchstens 1.999 Titel, deshalb teilt Streambuddy große Kataloge automatisch nach Erscheinungsjahren und, wenn nötig, nach Genres auf. Jeder Titel wird über seine JustWatch-ID genau einmal gespeichert, die Dienste hängen daran.
 2. **Abgelaufene Angebote:** Was bei einem vollständig gelesenen Dienst nicht mehr auftaucht, verschwindet aus dem Katalog. Deine Markierungen bleiben gespeichert und gelten wieder, sobald der Titel zurückkommt.
 3. **Anreicherung (optional):** Originaltitel, Regie und Hauptdarsteller werden in Paketen zu je 25 Titeln nachgeladen, nur für neue Titel. Lehnt JustWatch diese Felder ab, wird der Schritt übersprungen und alles andere läuft weiter (`JUSTWATCH_ENRICH=off` schaltet ihn ganz ab).
-4. **IMDb-Datensatz:** `title.ratings.tsv.gz` von datasets.imdbws.com aktualisiert die IMDb-Werte (`IMDB_DATASET=off` schaltet das ab).
+4. **Produktionsländer (optional):** werden in Paketen zu je 50 Titeln nachgeladen, nur für neue Titel, und dienen der Regel „Genre aus bestimmten Ländern“. Lehnt JustWatch das Feld ab, wird nur dieser Schritt übersprungen (`JUSTWATCH_COUNTRIES=off` schaltet ihn ab).
+5. **IMDb-Datensatz:** `title.ratings.tsv.gz` von datasets.imdbws.com aktualisiert die IMDb-Werte (`IMDB_DATASET=off` schaltet das ab).
 
 ## Entwicklung
 

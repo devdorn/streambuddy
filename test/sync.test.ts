@@ -22,7 +22,8 @@ beforeAll(async () => {
   catalog = makeCatalog();
 });
 
-const client = (cat: FakeTitle[], enrich: "ok" | "error" = "ok") => new JustWatchClient("DE", fakeFetcher(cat, { enrich }).fetcher, 0);
+const client = (cat: FakeTitle[], enrich: "ok" | "error" = "ok", countries: "ok" | "error" = "ok") =>
+  new JustWatchClient("DE", fakeFetcher(cat, { enrich, countries }).fetcher, 0);
 
 describe("full sync against fake JustWatch", () => {
   it("loads every title once, even across the 1,999-result limit and multiple services", async () => {
@@ -30,7 +31,8 @@ describe("full sync against fake JustWatch", () => {
     expect(r.errors).toEqual([]);
     expect(r.status).toBe("success");
     const [{ n }] = await query<{ n: number }>(db, sql`select count(*)::int as n from titles where available`);
-    expect(n).toBe(catalog.length); // 4,385 – no duplicates, nothing missing
+    expect(n).toBe(catalog.length); // no duplicates, nothing missing
+    expect((r.stats.countries as { checked: number }).checked).toBe(catalog.length);
     const [{ shared }] = await query<{ shared: number }>(
       db,
       sql`select count(*)::int as shared from (select title_id from availability group by title_id having count(*) > 1) x`,
@@ -72,6 +74,14 @@ describe("full sync against fake JustWatch", () => {
     expect(s.favorite).toBe(true);
   });
 
+  it("keeps working when JustWatch rejects the production-country field", async () => {
+    await db.execute(sql`update titles set countries_at = null where jw_id = 'tm200002'`);
+    const r = await runSync({ jw: client(catalog, "ok", "error"), trigger: "test", phases: ["countries"] });
+    expect(r.status).toBe("success");
+    expect(String((r.stats.countries as { skipped?: string }).skipped)).toMatch(/not supported/);
+    await runSync({ jw: client(catalog), trigger: "test", phases: ["countries"] });
+  });
+
   it("keeps working when JustWatch rejects the optional enrichment fields", async () => {
     await db.execute(sql`update titles set enriched_at = null where jw_id = 'tm200001'`);
     const r = await runSync({ jw: client(catalog, "error"), trigger: "test", phases: ["enrich"] });
@@ -105,6 +115,27 @@ describe("browse, filters and hide rules", () => {
     // rules can be switched off in the UI
     expect((await browse(parseFilters({ providers: "disney", rules: "off" }))).total).toBe(40);
     await db.execute(sql`update profiles set unrated_passes_min_rating = true where id = 1`);
+    await db.execute(sql`delete from hide_rules`);
+  });
+
+  it("combined genre rule: Animation + Kids & Family hides cartoons, keeps adult animation and anime", async () => {
+    const anim = async () => (await browse(parseFilters({ genres: "Animation" }))).total;
+    expect(await anim()).toBe(35);
+    await db.execute(sql`insert into hide_rules (profile_id, kind, value) values (1, 'genre_combo', 'Animation+Kids & Family')`);
+    expect(await anim()).toBe(25); // 10 Brick Ninjas gone
+    expect((await browse(parseFilters({ q: "Brick Ninjas" }))).total).toBe(0);
+    // Kids & Family without Animation (Disney live-action family shows) stays
+    expect((await browse(parseFilters({ providers: "disney" }))).total).toBe(40);
+    await db.execute(sql`delete from hide_rules`);
+  });
+
+  it("genre from countries: Animation from JP/KR/CN hides anime only", async () => {
+    await db.execute(sql`insert into hide_rules (profile_id, kind, value) values (1, 'genre_country', 'Animation|JP,KR,CN,TW,HK')`);
+    expect((await browse(parseFilters({ genres: "Animation" }))).total).toBe(15); // 10 cartoons + 5 adult US
+    expect((await browse(parseFilters({ q: "Anime Show" }))).total).toBe(0);
+    // Japanese non-animation would stay: country alone is not enough
+    await db.execute(sql`update titles set production_countries = '{JP}' where jw_id = 'tm200003'`);
+    expect((await browse(parseFilters({ q: "Netflix Movie 3" }))).items.map((i) => i.title_en)).toContain("Netflix Movie 3");
     await db.execute(sql`delete from hide_rules`);
   });
 

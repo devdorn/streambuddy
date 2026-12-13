@@ -23,12 +23,27 @@ export async function setTitleState(titleId: number, field: StateField, value: b
   revalidatePath("/", "layout");
 }
 
-const RULE_KINDS = ["genre", "min_imdb", "min_rt", "keyword", "person"] as const;
+const RULE_KINDS = ["genre", "genre_combo", "genre_country", "min_imdb", "min_rt", "keyword", "person"] as const;
 type RuleKind = (typeof RULE_KINDS)[number];
 
 export async function addRule(formData: FormData) {
   const kind = String(formData.get("kind")) as RuleKind;
   let value = String(formData.get("value") ?? "").trim();
+  if (kind === "genre_combo") {
+    const a = String(formData.get("genre_a") ?? "").trim();
+    const b = String(formData.get("genre_b") ?? "").trim();
+    if (!a || !b || a === b) return;
+    value = [a, b].sort().join("+");
+  }
+  if (kind === "genre_country") {
+    const g = String(formData.get("genre") ?? "").trim();
+    const countries = String(formData.get("countries") ?? "")
+      .toUpperCase()
+      .split(/[\s,;]+/)
+      .filter((c) => /^[A-Z]{2}$/.test(c));
+    if (!g || !countries.length) return;
+    value = `${g}|${[...new Set(countries)].join(",")}`;
+  }
   if (!RULE_KINDS.includes(kind) || !value) return;
   const db = await getDb();
   if (kind === "min_imdb" || kind === "min_rt") {

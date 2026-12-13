@@ -34,6 +34,9 @@ export const titles = pgTable(
     genres: text("genres").array().notNull().default([]),
     directors: text("directors").array().notNull().default([]),
     cast: text("cast").array().notNull().default([]),
+    /** ISO country codes, e.g. ["JP"] – used by "genre from country" rules (anime). */
+    productionCountries: text("production_countries").array().notNull().default([]),
+    countriesAt: timestamp("countries_at", { withTimezone: true }),
     posterPath: text("poster_path"),
     popularity: real("popularity").notNull().default(0),
     available: boolean("available").notNull().default(true),
@@ -109,7 +112,14 @@ export const hideRules = pgTable("hide_rules", {
   profileId: integer("profile_id")
     .notNull()
     .references(() => profiles.id, { onDelete: "cascade" }),
-  kind: text("kind", { enum: ["genre", "min_imdb", "min_rt", "keyword", "person"] }).notNull(),
+  /**
+   * genre          value "Animation"
+   * genre_combo    value "Animation+Kids & Family"      (title has ALL these genres)
+   * genre_country  value "Animation|JP,KR,CN,TW,HK"    (genre AND produced in one of the countries)
+   */
+  kind: text("kind", {
+    enum: ["genre", "genre_combo", "genre_country", "min_imdb", "min_rt", "keyword", "person"],
+  }).notNull(),
   value: text("value").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

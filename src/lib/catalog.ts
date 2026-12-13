@@ -70,6 +70,7 @@ export interface TitleRow {
   genres: string[];
   directors: string[];
   cast: string[];
+  production_countries: string[];
   poster_path: string | null;
   available: boolean;
   providers: string[];
@@ -90,6 +91,9 @@ function rulesPredicate(profileId: number): SQL {
   return sql`not exists (
     select 1 from hide_rules hr where hr.profile_id = ${profileId} and (
          (hr.kind = 'genre'   and hr.value = any(t.genres))
+      or (hr.kind = 'genre_combo' and t.genres @> string_to_array(hr.value, '+'))
+      or (hr.kind = 'genre_country' and split_part(hr.value, '|', 1) = any(t.genres)
+                                    and t.production_countries && string_to_array(split_part(hr.value, '|', 2), ','))
       or (hr.kind = 'keyword' and (t.original_title ilike '%' || hr.value || '%'
                                    or coalesce(t.title_en,'') ilike '%' || hr.value || '%'
                                    or coalesce(t.title_de,'') ilike '%' || hr.value || '%'
@@ -104,7 +108,7 @@ function rulesPredicate(profileId: number): SQL {
 
 const SELECT_COLUMNS = sql`
   t.id, t.type, t.tmdb_id, t.jw_path, t.imdb_id, t.original_title, t.title_en, t.title_de, t.overview_en,
-  t.year, t.runtime_min, t.seasons, t.genres, t.directors, t."cast", t.poster_path, t.available,
+  t.year, t.runtime_min, t.seasons, t.genres, t.directors, t."cast", t.production_countries, t.poster_path, t.available,
   coalesce((select array_agg(a.provider order by a.provider) from availability a where a.title_id = t.id), '{}') as providers,
   r.imdb_rating, r.imdb_votes, r.rt_score, r.certified_fresh,
   coalesce(s.favorite,false) as favorite, coalesce(s.hidden,false) as hidden,
@@ -218,13 +222,15 @@ export async function catalogStats() {
     series: number;
     with_imdb: number;
     with_rt: number;
+    with_countries: number;
   }>(
     db,
     sql`select count(*)::int as titles,
           count(*) filter (where t.type='movie')::int as movies,
           count(*) filter (where t.type='tv')::int as series,
           count(r.imdb_rating)::int as with_imdb,
-          count(r.rt_score)::int as with_rt
+          count(r.rt_score)::int as with_rt,
+          count(*) filter (where cardinality(t.production_countries) > 0)::int as with_countries
         from titles t left join ratings r on r.title_id = t.id where t.available`,
   );
   const perProvider = await query<{ provider: string; n: number }>(

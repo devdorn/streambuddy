@@ -47,6 +47,7 @@ services:
       ENABLED_PROVIDERS: ${ENABLED_PROVIDERS:-}
       JUSTWATCH_DELAY_MS: ${JUSTWATCH_DELAY_MS:-250}
       JUSTWATCH_ENRICH: ${JUSTWATCH_ENRICH:-on}
+      JUSTWATCH_COUNTRIES: ${JUSTWATCH_COUNTRIES:-on}
       IMDB_DATASET: ${IMDB_DATASET:-on}
 
   # Nightly dump of the database into ./backups (picked up by Time Machine). Keeps 14 days.

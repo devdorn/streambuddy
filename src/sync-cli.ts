@@ -1,7 +1,7 @@
 /**
  * Manual sync from the command line:
  *   npm run sync                 → full sync (catalog, enrichment, IMDb dataset)
- *   npm run sync -- catalog      → selected phases (catalog | enrich | imdb)
+ *   npm run sync -- catalog      → selected phases (catalog | enrich | countries | imdb)
  *   npm run sync -- --quick      → quick test: first ~2,000 titles per service, nothing removed
  */
 import { migrateDb } from "./lib/db/migrate";

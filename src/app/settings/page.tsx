@@ -10,11 +10,23 @@ export const dynamic = "force-dynamic";
 
 const KIND_LABEL: Record<string, string> = {
   genre: "Genre",
+  genre_combo: "Genres",
+  genre_country: "Genre",
   min_imdb: "IMDb below",
   min_rt: "Rotten Tomatoes below",
   keyword: "Keyword",
   person: "Person",
 };
+
+function ruleText(kind: string, value: string) {
+  if (kind === "min_rt") return `${value}%`;
+  if (kind === "genre_combo") return value.split("+").join(" + ");
+  if (kind === "genre_country") {
+    const [g, c] = value.split("|");
+    return `${g} from ${c.split(",").join(", ")}`;
+  }
+  return value;
+}
 
 function fmt(d: Date | string | null) {
   if (!d) return "–";
@@ -53,6 +65,7 @@ export default async function SettingsPage() {
     catalogStats(),
     listGenres(),
   ]);
+  const countryCoverage = stats.titles ? Math.round(((stats.with_countries ?? 0) / stats.titles) * 100) : 0;
   const busy = runs.some((r) => r.status === "requested" || r.status === "running");
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-10">
@@ -67,7 +80,7 @@ export default async function SettingsPage() {
             {rules.map((r) => (
               <li key={r.id} className="flex items-center gap-2 rounded-full border border-line py-1 pl-3 pr-1 text-sm">
                 <span className="text-mute">{KIND_LABEL[r.kind]}</span>
-                <span className="text-paper">{r.kind === "min_rt" ? `${r.value}%` : r.value}</span>
+                <span className="text-paper">{ruleText(r.kind, r.value)}</span>
                 <form action={deleteRule}>
                   <input type="hidden" name="id" value={r.id} />
                   <button className="grid h-7 w-7 place-items-center rounded-full text-mute hover:bg-dusk-2 hover:text-warn" aria-label={`Remove rule ${KIND_LABEL[r.kind]} ${r.value}`}>
@@ -103,6 +116,41 @@ export default async function SettingsPage() {
           <RuleForm kind="min_rt" label="Hide below a Rotten Tomatoes score (%)">
             <input name="value" className="field tabular" inputMode="numeric" placeholder="e.g. 60" aria-label="Minimum Rotten Tomatoes score" />
           </RuleForm>
+          <form action={addRule} className="flex flex-col gap-2 sm:col-span-2">
+            <input type="hidden" name="kind" value="genre_combo" />
+            <label className="text-sm text-paper">Hide titles that have both genres</label>
+            <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+              <select name="genre_a" className="field" aria-label="First genre" defaultValue="Animation">
+                {genres.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+              </select>
+              <select name="genre_b" className="field" aria-label="Second genre" defaultValue="Kids & Family">
+                {genres.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+              </select>
+              <button className="shrink-0 rounded-lg border border-line px-3 text-sm hover:border-mute">Add rule</button>
+            </div>
+            <p className="text-xs text-mute">Example: Animation + Kids & Family hides children&apos;s cartoons but keeps animation for adults.</p>
+          </form>
+          <form action={addRule} className="flex flex-col gap-2 sm:col-span-2">
+            <input type="hidden" name="kind" value="genre_country" />
+            <label className="text-sm text-paper">Hide a genre from certain countries</label>
+            <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+              <select name="genre" className="field" aria-label="Genre" defaultValue="Animation">
+                {genres.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+              </select>
+              <input name="countries" className="field tabular" defaultValue="JP, KR, CN, TW, HK" aria-label="Country codes" />
+              <button className="shrink-0 rounded-lg border border-line px-3 text-sm hover:border-mute">Add rule</button>
+            </div>
+            <p className="text-xs text-mute">
+              Example: Animation from JP, KR, CN, TW, HK hides anime and other East Asian animation. Uses two-letter country codes.
+              {countryCoverage < 50 && ` Production countries are known for ${countryCoverage}% of titles so far; the rest arrives with the next sync.`}
+            </p>
+          </form>
         </div>
 
         <form action={setUnratedPasses} className="mt-6 flex flex-col gap-2 text-sm">
@@ -138,6 +186,8 @@ export default async function SettingsPage() {
           <dd>{(stats.with_imdb ?? 0).toLocaleString("en-US")}</dd>
           <dt className="text-mute">Rotten Tomatoes</dt>
           <dd>{(stats.with_rt ?? 0).toLocaleString("en-US")}</dd>
+          <dt className="text-mute">Production country</dt>
+          <dd>{(stats.with_countries ?? 0).toLocaleString("en-US")}</dd>
         </dl>
       </Section>
 
