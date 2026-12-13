@@ -42,6 +42,7 @@ export async function runSync(opts: SyncOptions = {}) {
     runId = row.id;
   }
 
+  log(`starting sync #${runId} (${opts.trigger ?? "manual"}), phases: ${phases.join(", ")}`);
   const jw = opts.jw ?? new JustWatchClient();
   const stats: Record<string, unknown> = {};
   const errors: string[] = [];
@@ -85,6 +86,7 @@ export async function syncCatalog(db: DB, jw: JustWatchClient, runStart: Date, q
     log("package list unavailable, using defaults:", (err as Error).message);
   }
   const packageMap = resolvePackages(defs, packageList);
+  log(`JustWatch packages: ${JSON.stringify(Object.fromEntries(packageMap))}`);
 
   const seen = new Map<string, JwTitle>();
   const completed: ProviderKey[] = [];
@@ -95,6 +97,7 @@ export async function syncCatalog(db: DB, jw: JustWatchClient, runStart: Date, q
     let ok = true;
     let count = 0;
     for (const type of ["MOVIE", "SHOW"] as JwObjectType[]) {
+      log(`${def.name} ${type}: loading …`);
       try {
         const list = quick
           ? (await jw.window({ packages: pkgs, objectType: type, packageMap })).titles

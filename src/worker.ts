@@ -76,7 +76,10 @@ async function main() {
     .where(inArray(syncRuns.status, ["success", "partial"]))
     .orderBy(desc(syncRuns.id))
     .limit(1);
-  if (!last && process.env.SYNC_ON_FIRST_START !== "false") void go("first-start");
+  if (!last && process.env.SYNC_ON_FIRST_START !== "false") {
+    console.log("[worker] no catalog yet – starting first sync now");
+    void go("first-start");
+  }
 }
 
 main().catch((err) => {

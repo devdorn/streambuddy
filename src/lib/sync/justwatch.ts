@@ -211,6 +211,7 @@ export class JustWatchClient {
       const [a, b] = ranges.shift()!;
       const w = await this.window({ packages, objectType, packageMap, yearMin: a, yearMax: b });
       add(w.titles);
+      log(`  ${a}–${b}: ${w.titles.length}${w.overflow ? " (splitting)" : ""}, total ${seen.size}`);
       if (!w.overflow) continue;
       if (a < b) {
         const mid = Math.floor((a + b) / 2);
