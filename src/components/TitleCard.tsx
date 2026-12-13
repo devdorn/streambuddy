@@ -10,7 +10,8 @@ export function metaLine(t: Pick<TitleRow, "type" | "year" | "runtime_min" | "se
   const parts: string[] = [];
   if (t.year) parts.push(String(t.year));
   if (t.type === "tv") parts.push(t.seasons ? `${t.seasons} ${t.seasons === 1 ? "season" : "seasons"}` : "Series");
-  else if (t.runtime_min) parts.push(`${Math.floor(t.runtime_min / 60)}h ${String(t.runtime_min % 60).padStart(2, "0")}m`);
+  else if (t.runtime_min)
+    parts.push(t.runtime_min < 60 ? `${t.runtime_min}m` : `${Math.floor(t.runtime_min / 60)}h ${String(t.runtime_min % 60).padStart(2, "0")}m`);
   else parts.push("Movie");
   return parts;
 }

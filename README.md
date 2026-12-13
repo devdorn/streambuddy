@@ -14,7 +14,7 @@ Ein Katalog für **Netflix, Disney+, Prime Video und Apple TV**: jeder Film und 
 |---|---|
 | Suche | Titel (Original, Englisch, Deutsch), Regie und Cast |
 | Filter | Dienst, Film/Serie, Genre, Jahr, FSK-Altersfreigabe (Mehrfachauswahl, auch „Unknown“), Mindestbewertung IMDb / RT |
-| Sortierung | **Best rated** (Standard: IMDb nach Stimmenzahl gewichtet + Rotten Tomatoes), Trending now (aktuelle Beliebtheit laut TMDB), IMDb, Rotten Tomatoes, neueste zuerst, zuletzt hinzugekommen, A–Z |
+| Sortierung | **Best rated** (Standard: IMDb nach Stimmenzahl gewichtet; Rotten Tomatoes zählt mit 25 % nur bei viel gesehenen Titeln ab 20.000 IMDb-Stimmen), Trending now (aktuelle Beliebtheit laut TMDB), IMDb, Rotten Tomatoes, neueste zuerst, zuletzt hinzugekommen, A–Z |
 | Markierungen | Favorite, Watchlist, Watched, Hide (ausblenden) |
 | Hide-Regeln | ganze Genres, Genre-Kombinationen (z. B. Animation + Kids & Family), Genre aus bestimmten Ländern (z. B. Animation aus JP, KR, CN, TW, HK = Anime), Personen, Stichworte, Mindestbewertung IMDb bzw. RT (Favoriten und Watchlist bleiben immer sichtbar) |
 | Pro Titel | Poster, FSK-Badge, Originaltitel, englische Beschreibung, Jahr, Laufzeit bzw. Staffeln, Genres, Regie, 3 Hauptdarsteller, IMDb- und RT-Sterne (5 Sterne, halbe Schritte, plus Rohwert) |

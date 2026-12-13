@@ -9,19 +9,25 @@ export type StatusFilter = "all" | "favorites" | "watchlist" | "watched" | "unwa
 export type SortKey = "best" | "popularity" | "imdb" | "rt" | "year" | "title" | "added";
 
 /**
- * Combined quality score 0–10 from IMDb and Rotten Tomatoes ("Best rated").
- * IMDb is vote-weighted (Bayesian average, like IMDb's Top 250): with few votes the
+ * Quality score 0–10 for "Best rated".
+ * Based on IMDb, vote-weighted (Bayesian average like IMDb's Top 250): with few votes the
  * rating is pulled towards 6.5, so a 9.5 with 40 votes doesn't beat an 8.7 with 400k.
- * Both known: 60 % IMDb + 40 % RT. Only one known: that one, slightly pulled to the middle.
+ * Rotten Tomatoes' Tomatometer is the share of positive reviews and JustWatch doesn't say how
+ * many reviews there are – a special with 6 friendly reviews shows 100 %. So RT only counts
+ * (25 %) for widely seen titles (≥ 20k IMDb votes), where there are reliably enough reviews.
+ * Titles with only an RT score are pulled strongly towards the middle.
  */
 const IMDB_PRIOR = 6.5;
-const IMDB_MIN_VOTES = 5000;
+const IMDB_MIN_VOTES = 10000;
+const RT_MIN_IMDB_VOTES = 20000;
+const RT_WEIGHT = 0.25;
 const imdbAdj = sql`((coalesce(r.imdb_votes, 0)::float8 / (coalesce(r.imdb_votes, 0) + ${IMDB_MIN_VOTES})) * r.imdb_rating
   + (${IMDB_MIN_VOTES}::float8 / (coalesce(r.imdb_votes, 0) + ${IMDB_MIN_VOTES})) * ${IMDB_PRIOR})`;
 export const bestScore = sql`(case
-  when r.imdb_rating is not null and r.rt_score is not null then 0.6 * ${imdbAdj} + 0.4 * (r.rt_score / 10.0)
-  when r.imdb_rating is not null then 0.9 * ${imdbAdj} + 0.1 * ${IMDB_PRIOR}
-  when r.rt_score is not null then 0.7 * (r.rt_score / 10.0) + 0.3 * ${IMDB_PRIOR}
+  when r.imdb_rating is not null and r.rt_score is not null and coalesce(r.imdb_votes, 0) >= ${RT_MIN_IMDB_VOTES}
+    then ${1 - RT_WEIGHT} * ${imdbAdj} + ${RT_WEIGHT} * (r.rt_score / 10.0)
+  when r.imdb_rating is not null then ${imdbAdj}
+  when r.rt_score is not null then 0.3 * (r.rt_score / 10.0) + 0.7 * ${IMDB_PRIOR}
   else null end)`;
 
 export interface BrowseFilters {
