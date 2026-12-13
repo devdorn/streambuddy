@@ -24,8 +24,8 @@ Ein Katalog für **Netflix, Disney+, Prime Video und Apple TV**: jeder Film und 
 **Voraussetzungen:** Docker ([OrbStack](https://orbstack.dev) ist auf Apple Silicon schlank und startet mit dem Mac, alternativ Docker Desktop mit *Start Docker Desktop when you sign in*), `git`, Tailscale.
 
 ```bash
-git clone git@github.com:devdorn/streambuddy.git ~/streambuddy
-cd ~/streambuddy
+git clone git@github.com:devdorn/streambuddy.git ~/Code/streambuddy
+cd ~/Code/streambuddy
 cp .env.example .env
 sed -i '' "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
 docker compose up -d --build
@@ -57,7 +57,7 @@ Damit der Port nur noch im Tailnet und nicht mehr im Heimnetz erreichbar ist, tr
 | Schnelltest-Sync (je Dienst ca. 2.000 Titel, löscht nichts) | `docker compose exec worker node dist/sync-cli.cjs --quick` |
 | Sync-Uhrzeit ändern | `SYNC_TIME=04:30` in `.env`, dann `docker compose up -d` |
 | Update auf neueste Version | `./scripts/update.sh` |
-| Automatische Updates | `crontab -e` → `15 4 * * * cd ~/streambuddy && ./scripts/update.sh >> update.log 2>&1` |
+| Automatische Updates | `crontab -e` → `15 4 * * * cd ~/Code/streambuddy && ./scripts/update.sh >> update.log 2>&1` |
 | Stoppen | `docker compose down` (Daten bleiben erhalten) |
 
 ### Backup und Restore
