@@ -72,7 +72,7 @@ const SORT = [
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="flex min-w-0 flex-col gap-2">
       <legend className="mb-2 text-sm font-semibold text-paper">{label}</legend>
       {children}
     </fieldset>

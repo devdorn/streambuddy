@@ -30,7 +30,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-      <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:pr-2">
+      <aside className="min-w-0 lg:sticky lg:top-24 lg:-mx-2 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overflow-x-hidden lg:px-2 lg:py-1">
         <Suspense>
           <Filters genres={genres} />
         </Suspense>
