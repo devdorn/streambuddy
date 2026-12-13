@@ -7,7 +7,7 @@ One catalog for **Netflix, Disney+, Prime Video and Apple TV**: every movie and 
 - **Installable as an app (PWA)** on iPhone, iPad and Android via *Add to Home Screen*.
 - **Works for your country**: `COUNTRY=DE` (default), `AT`, `US`, `GB`, `FR`, … selects the catalog, the local title and the age rating system.
 
-![Streambuddy catalog: one entry per title across Netflix, Disney+, Prime Video and Apple TV, with age rating, IMDb and Rotten Tomatoes stars, filters and marks](docs/screenshot.jpg)
+![Streambuddy on desktop and phone: one catalog across Netflix, Disney+, Prime Video and Apple TV, with age rating, IMDb and Rotten Tomatoes stars, filters and marks](docs/hero.jpg)
 
 > **Please read [Disclaimer](#disclaimer) first.** Streambuddy uses JustWatch's unofficial web endpoint. It is meant for personal use on your own machine, not as a public service.
 
@@ -22,6 +22,12 @@ One catalog for **Netflix, Disney+, Prime Video and Apple TV**: every movie and 
 | Marks | Favorite, Watchlist, Watched, Hide |
 | Hide rules | Genres, genre combinations (e.g. Animation + Kids & Family), a genre from certain countries (e.g. Animation from JP, KR, CN, TW, HK), people, keywords, minimum IMDb or RT. Favorites and watchlist titles always stay visible. |
 | Per title | Poster, age rating badge, original title, English description, year, runtime or seasons, genres, director, top cast, production country, IMDb and RT as 5 stars (half steps) plus the raw value |
+
+<p align="center">
+  <img src="docs/detail.jpg" alt="Title page with ratings, a button that opens the title on Disney+, marks, description, country, creator and cast" width="74%">
+  &nbsp;
+  <img src="docs/phone.jpg" alt="Movie catalog on a phone" width="22%">
+</p>
 
 **Best rated** ranks by IMDb, weighted by the number of votes (a Bayesian average like IMDb's Top 250), so a 9.5 with 40 votes doesn't beat an 8.7 with 400,000. Rotten Tomatoes' Tomatometer is the share of positive reviews and its review count isn't available, so a niche title with six friendly reviews shows 100 %. It therefore only counts (25 %) for widely seen titles with at least 20,000 IMDb votes.
 
