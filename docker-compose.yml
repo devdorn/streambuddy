@@ -1,0 +1,73 @@
+name: streambuddy
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: streambuddy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: streambuddy
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U streambuddy -d streambuddy"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    image: streambuddy:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://streambuddy:${POSTGRES_PASSWORD}@db:5432/streambuddy
+      TZ: ${TZ:-Europe/Berlin}
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${PORT:-3000}:3000"
+
+  worker:
+    image: streambuddy:latest
+    restart: unless-stopped
+    command: ["node", "dist/worker.cjs"]
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://streambuddy:${POSTGRES_PASSWORD}@db:5432/streambuddy
+      TZ: ${TZ:-Europe/Berlin}
+      SYNC_TIME: ${SYNC_TIME:-04:30}
+      ENABLED_PROVIDERS: ${ENABLED_PROVIDERS:-}
+      JUSTWATCH_DELAY_MS: ${JUSTWATCH_DELAY_MS:-250}
+      JUSTWATCH_ENRICH: ${JUSTWATCH_ENRICH:-on}
+      IMDB_DATASET: ${IMDB_DATASET:-on}
+
+  # Nightly dump of the database into ./backups (picked up by Time Machine). Keeps 14 days.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/backups/streambuddy-$$(date +%F).sql.gz
+          pg_dump -h db -U streambuddy streambuddy | gzip > "$$f.tmp" && mv "$$f.tmp" "$$f" && echo "backup $$f"
+          find /backups -name 'streambuddy-*.sql.gz' -mtime +14 -delete
+          sleep 86400
+        done
+
+volumes:
+  pgdata:

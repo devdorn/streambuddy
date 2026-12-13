@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme {
+  --color-night: #141a2a;
+  --color-dusk: #1d2539;
+  --color-dusk-2: #27304a;
+  --color-line: #343e5c;
+  --color-paper: #ece6d9;
+  --color-mute: #98a0b6;
+  --color-lamp: #f2b33d;
+  --color-lamp-dim: #6b5a36;
+  --color-warn: #e8796b;
+
+  --font-billing: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-night);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+.billing {
+  font-family: var(--font-billing);
+  font-stretch: condensed;
+  letter-spacing: 0.005em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lamp);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Form controls share one quiet look. */
+.field {
+  background: var(--color-dusk);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  color: var(--color-paper);
+  padding: 0.5rem 0.75rem;
+  width: 100%;
+}
+.field::placeholder {
+  color: var(--color-mute);
+}
+select.field {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-mute) 50%),
+    linear-gradient(135deg, var(--color-mute) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 55%, calc(100% - 11px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 2rem;
+}

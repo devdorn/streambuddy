@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { imdbToStars, rtToStars, formatRt } from "@/lib/ratings";
+import { mapNode, resolvePackages, absolutePoster } from "@/lib/sync/justwatch";
+import { parseRatingsTsv } from "@/lib/sync/imdb";
+import { PROVIDERS } from "@/lib/providers";
+
+describe("ratings → 5 stars", () => {
+  it("rounds to half stars", () => {
+    expect(imdbToStars(8.7)).toBe(4.5);
+    expect(imdbToStars(7.4)).toBe(3.5);
+    expect(rtToStars(82)).toBe(4);
+    expect(rtToStars(95)).toBe(5);
+    expect(rtToStars(null)).toBeNull();
+    expect(formatRt(82)).toBe("82%");
+  });
+});
+
+describe("JustWatch mapping", () => {
+  const pm = resolvePackages(PROVIDERS, [
+    { shortName: "nfa", clearName: "Netflix basic with Ads", monetizationTypes: ["ADS"] },
+    { shortName: "itu", clearName: "Apple TV", monetizationTypes: ["BUY", "RENT"] },
+    { shortName: "atp", clearName: "Apple TV", monetizationTypes: ["FLATRATE"] },
+    { shortName: "amz", clearName: "Amazon Video", monetizationTypes: ["BUY", "RENT"] },
+  ]);
+  it("resolves packages and excludes stores", () => {
+    expect(pm.get("nfx")).toBe("netflix");
+    expect(pm.get("atp")).toBe("apple");
+    expect(pm.has("itu")).toBe(false);
+    expect(pm.has("amz")).toBe(false);
+  });
+  it("maps a node and keeps only subscription offers", () => {
+    const t = mapNode(
+      {
+        id: "tm1",
+        objectType: "MOVIE",
+        content: {
+          title: "Dune",
+          originalReleaseYear: 2021,
+          runtime: 155,
+          genres: [{ shortName: "scf" }],
+          externalIds: { imdbId: "tt1160419", tmdbId: "438631" },
+          posterUrl: "/poster/1/s332/dune.jpg",
+          scoring: { imdbScore: 8, tomatoMeter: 83 },
+        },
+        offers: [
+          { monetizationType: "BUY", package: { shortName: "itu" }, standardWebURL: "https://tv.apple.com/buy" },
+          { monetizationType: "FLATRATE", package: { shortName: "nfx" }, standardWebURL: "https://www.netflix.com/title/1" },
+        ],
+      },
+      pm,
+    )!;
+    expect(t.type).toBe("movie");
+    expect(t.genres).toEqual(["Science-Fiction"]);
+    expect(t.offers).toEqual({ netflix: "https://www.netflix.com/title/1" });
+    expect(t.rtScore).toBe(83);
+    expect(t.tmdbId).toBe(438631);
+    expect(t.posterUrl).toBe("https://images.justwatch.com/poster/1/s332/dune.jpg");
+  });
+  it("fills poster placeholders", () => {
+    expect(absolutePoster("/poster/9/{profile}/x.{format}")).toBe("https://images.justwatch.com/poster/9/s332/x.jpg");
+  });
+});
+
+describe("IMDb dataset parser", () => {
+  it("keeps only wanted ids", async () => {
+    async function* lines() {
+      yield "tconst\taverageRating\tnumVotes";
+      yield "tt0000001\t5.7\t2100";
+      yield "tt1160419\t8.0\t900000";
+    }
+    const m = await parseRatingsTsv(lines(), new Set(["tt1160419"]));
+    expect(m.size).toBe(1);
+    expect(m.get("tt1160419")).toEqual({ rating: 8, votes: 900000 });
+  });
+});

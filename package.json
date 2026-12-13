@@ -1,0 +1,39 @@
+{
+  "name": "streambuddy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One unified catalog for Netflix, Disney+, Prime Video and Apple TV with IMDb + Rotten Tomatoes ratings and personal favorites/hide rules.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && npm run build:worker",
+    "build:worker": "esbuild src/worker.ts src/migrate-cli.ts src/sync-cli.ts --bundle --platform=node --target=node22 --format=cjs --outdir=dist --out-extension:.js=.cjs --external:@electric-sql/pglite",
+    "start": "next start",
+    "worker": "tsx src/worker.ts",
+    "sync": "tsx src/sync-cli.ts",
+    "migrate": "tsx src/migrate-cli.ts",
+    "seed": "tsx scripts/seed.ts",
+    "db:generate": "drizzle-kit generate",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "drizzle-orm": "^0.45.4",
+    "next": "^16.5.1",
+    "postgres": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
