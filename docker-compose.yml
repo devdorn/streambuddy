@@ -9,7 +9,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: streambuddy
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # Database files live in a normal folder in the project (not a Docker volume),
+      # so no docker command – not even "down -v" – can delete them.
+      - ${DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U streambuddy -d streambuddy"]
       interval: 5s
@@ -58,7 +60,7 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD}
       TZ: ${TZ:-Europe/Berlin}
     volumes:
-      - ./backups:/backups
+      - ${BACKUP_DIR:-./backups}:/backups
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -68,6 +70,3 @@ services:
           find /backups -name 'streambuddy-*.sql.gz' -mtime +14 -delete
           sleep 86400
         done
-
-volumes:
-  pgdata:

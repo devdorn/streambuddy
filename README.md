@@ -31,7 +31,7 @@ sed -i '' "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .
 docker compose up -d --build
 ```
 
-Die `sed`-Zeile setzt ein zufälliges Datenbank-Passwort in der `.env`. Die Befehlsblöcke enthalten bewusst keine `#`-Kommentare, weil zsh sie beim Einfügen nicht als Kommentar erkennt.
+Die Datenbank liegt danach in `~/Code/streambuddy/data/postgres`. Die `sed`-Zeile setzt ein zufälliges Datenbank-Passwort in der `.env`. Die Befehlsblöcke enthalten bewusst keine `#`-Kommentare, weil zsh sie beim Einfügen nicht als Kommentar erkennt.
 
 Beim ersten Start lädt der Worker sofort den kompletten Katalog. Das dauert je nach Umfang etwa 10 bis 30 Minuten. Den Fortschritt siehst du mit `docker compose logs -f worker`.
 
@@ -60,13 +60,29 @@ Damit der Port nur noch im Tailnet und nicht mehr im Heimnetz erreichbar ist, tr
 | Automatische Updates | `crontab -e` → `15 4 * * * cd ~/Code/streambuddy && ./scripts/update.sh >> update.log 2>&1` |
 | Stoppen | `docker compose down` (Daten bleiben erhalten) |
 
-### Backup und Restore
+### Wo die Daten liegen
 
-Der Container `backup` schreibt täglich `backups/streambuddy-YYYY-MM-DD.sql.gz` in den Projektordner und behält 14 Tage. Time Machine sichert den Ordner mit. Wiederherstellen:
+| Ordner | Inhalt |
+|---|---|
+| `data/postgres/` | Die Datenbankdateien als normaler Ordner im Projekt. Kein Docker-Befehl löscht sie, auch nicht `docker compose down -v`. |
+| `backups/` | Täglicher, konsistenter Export (`streambuddy-YYYY-MM-DD.sql.gz`), 14 Tage aufbewahrt. |
+
+Beide Pfade lassen sich in der `.env` ändern (`DATA_DIR`, `BACKUP_DIR`). Beide stehen nicht in Git.
+
+Für Time Machine zählen die Dateien in `backups/`. Die Dateien in `data/postgres/` ändern sich, während die Datenbank läuft, und sind als Kopie nicht zuverlässig. Wer Platz sparen will, nimmt sie aus Time Machine heraus:
 
 ```bash
-gunzip -c backups/streambuddy-2026-12-13.sql.gz | docker compose exec -T db psql -U streambuddy -d streambuddy
+tmutil addexclusion ~/Code/streambuddy/data
 ```
+
+### Backup und Restore
+
+| Aufgabe | Befehl |
+|---|---|
+| Sofort sichern | `./scripts/backup-now.sh` |
+| Wiederherstellen (in eine leere Datenbank) | `./scripts/restore.sh backups/streambuddy-2026-12-13.sql.gz` |
+
+Ist die Datenbank nicht leer, bricht `restore.sh` ab und zeigt, wie man den aktuellen Stand beiseitelegt (`data/postgres` → `data/postgres.old`).
 
 Wirklich wertvoll sind nur deine eigenen Daten (`user_title_state`, `hide_rules`). Der Katalog wird bei jedem Sync neu aufgebaut.
 
