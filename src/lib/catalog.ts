@@ -6,7 +6,23 @@ export const PROFILE_ID = 1; // Phase 1: single profile
 export const PAGE_SIZE = 48;
 
 export type StatusFilter = "all" | "favorites" | "watchlist" | "watched" | "unwatched" | "hidden";
-export type SortKey = "popularity" | "imdb" | "rt" | "year" | "title" | "added";
+export type SortKey = "best" | "popularity" | "imdb" | "rt" | "year" | "title" | "added";
+
+/**
+ * Combined quality score 0–10 from IMDb and Rotten Tomatoes ("Best rated").
+ * IMDb is vote-weighted (Bayesian average, like IMDb's Top 250): with few votes the
+ * rating is pulled towards 6.5, so a 9.5 with 40 votes doesn't beat an 8.7 with 400k.
+ * Both known: 60 % IMDb + 40 % RT. Only one known: that one, slightly pulled to the middle.
+ */
+const IMDB_PRIOR = 6.5;
+const IMDB_MIN_VOTES = 5000;
+const imdbAdj = sql`((coalesce(r.imdb_votes, 0)::float8 / (coalesce(r.imdb_votes, 0) + ${IMDB_MIN_VOTES})) * r.imdb_rating
+  + (${IMDB_MIN_VOTES}::float8 / (coalesce(r.imdb_votes, 0) + ${IMDB_MIN_VOTES})) * ${IMDB_PRIOR})`;
+export const bestScore = sql`(case
+  when r.imdb_rating is not null and r.rt_score is not null then 0.6 * ${imdbAdj} + 0.4 * (r.rt_score / 10.0)
+  when r.imdb_rating is not null then 0.9 * ${imdbAdj} + 0.1 * ${IMDB_PRIOR}
+  when r.rt_score is not null then 0.7 * (r.rt_score / 10.0) + 0.3 * ${IMDB_PRIOR}
+  else null end)`;
 
 export interface BrowseFilters {
   q: string;
@@ -51,7 +67,7 @@ export function parseFilters(sp: SP): BrowseFilters {
     minRt: num(sp.minRt),
     ages: many(sp.age).filter((a) => ["0", "6", "12", "16", "18", "none"].includes(a)),
     status: ["all", "favorites", "watchlist", "watched", "unwatched", "hidden"].includes(status) ? status : "all",
-    sort: ["popularity", "imdb", "rt", "year", "title", "added"].includes(sort) ? sort : "popularity",
+    sort: ["best", "popularity", "imdb", "rt", "year", "title", "added"].includes(sort) ? sort : "best",
     page: Math.max(1, Math.floor(num(sp.page) ?? 1)),
     applyRules: one(sp.rules) !== "off",
   };
@@ -181,6 +197,7 @@ export async function browse(f: BrowseFilters, profileId = PROFILE_ID) {
   }
 
   const order = {
+    best: sql`${bestScore} desc nulls last, t.popularity desc`,
     popularity: sql`t.popularity desc`,
     imdb: sql`r.imdb_rating desc nulls last, r.imdb_votes desc nulls last`,
     rt: sql`r.rt_score desc nulls last, r.imdb_rating desc nulls last`,

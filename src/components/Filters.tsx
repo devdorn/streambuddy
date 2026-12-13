@@ -63,7 +63,8 @@ const STATUS = [
 ] as const;
 
 const SORT = [
-  ["popularity", "Popularity"],
+  ["best", "Best rated"],
+  ["popularity", "Trending now"],
   ["imdb", "IMDb rating"],
   ["rt", "Rotten Tomatoes"],
   ["year", "Newest first"],
@@ -122,7 +123,7 @@ export function Filters({ genres }: { genres: string[] }) {
         </Group>
 
         <Group label="Sort by">
-          <select className="field" value={params.get("sort") ?? "popularity"} onChange={(e) => update({ sort: e.target.value === "popularity" ? null : e.target.value })} aria-label="Sort by">
+          <select className="field" value={params.get("sort") ?? "best"} onChange={(e) => update({ sort: e.target.value === "best" ? null : e.target.value })} aria-label="Sort by">
             {SORT.map(([v, l]) => (
               <option key={v} value={v}>
                 {l}

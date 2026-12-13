@@ -149,6 +149,21 @@ describe("browse, filters and hide rules", () => {
     expect(t.age_rating).toBe(18);
   });
 
+  it("Best rated: vote-weighted IMDb + RT beats niche titles and is the default sort", async () => {
+    const id = async (jw: string) => (await query<{ id: number }>(db, sql`select id from titles where jw_id = ${jw}`))[0].id;
+    const niche = await id("tm200010"); // 9.5 with 40 votes, no RT
+    const classic = await id("tm200011"); // 8.7 with 400k votes, RT 95
+    const solid = await id("tm200012"); // 8.0 with 200k votes, no RT
+    await db.execute(sql`update ratings set imdb_rating = 9.5, imdb_votes = 40, rt_score = null where title_id = ${niche}`);
+    await db.execute(sql`update ratings set imdb_rating = 8.7, imdb_votes = 400000, rt_score = 95 where title_id = ${classic}`);
+    await db.execute(sql`update ratings set imdb_rating = 8.0, imdb_votes = 200000, rt_score = null where title_id = ${solid}`);
+    const f = parseFilters({ q: "Netflix Movie 1" });
+    expect(f.sort).toBe("best");
+    const order = (await browse(f)).items.map((i) => i.id);
+    expect(order.indexOf(classic)).toBeLessThan(order.indexOf(solid));
+    expect(order.indexOf(solid)).toBeLessThan(order.indexOf(niche));
+  });
+
   it("hidden titles disappear and show up under 'Hidden titles'", async () => {
     const { items } = await browse(parseFilters({ providers: "netflix", sort: "title" }));
     const target = items[0];
