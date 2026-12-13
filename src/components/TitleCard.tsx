@@ -4,6 +4,7 @@ import { providerByKey } from "@/lib/providers";
 import { Rating } from "./Stars";
 import { StatusButtons } from "./StatusButtons";
 import { Poster } from "./Poster";
+import { AgeBadge } from "./AgeBadge";
 
 export function metaLine(t: Pick<TitleRow, "type" | "year" | "runtime_min" | "seasons">): string[] {
   const parts: string[] = [];
@@ -53,7 +54,8 @@ export function TitleCard({ t }: { t: TitleRow }) {
           </h2>
           {secondary && <p className="truncate text-xs text-mute">{secondary}</p>}
         </Link>
-        <p className="flex gap-3 text-xs text-mute tabular">
+        <p className="flex items-center gap-3 text-xs text-mute tabular">
+          <AgeBadge age={t.age_rating} />
           {metaLine(t).map((m) => (
             <span key={m}>{m}</span>
           ))}

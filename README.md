@@ -13,11 +13,11 @@ Ein Katalog für **Netflix, Disney+, Prime Video und Apple TV**: jeder Film und 
 | | |
 |---|---|
 | Suche | Titel (Original, Englisch, Deutsch), Regie und Cast |
-| Filter | Dienst, Film/Serie, Genre, Jahr, Mindestbewertung IMDb / RT |
+| Filter | Dienst, Film/Serie, Genre, Jahr, FSK-Altersfreigabe (Mehrfachauswahl, auch „Unknown“), Mindestbewertung IMDb / RT |
 | Sortierung | Popularität, IMDb, Rotten Tomatoes, neueste zuerst, zuletzt hinzugekommen, A–Z |
 | Markierungen | Favorite, Watchlist, Watched, Hide (ausblenden) |
 | Hide-Regeln | ganze Genres, Genre-Kombinationen (z. B. Animation + Kids & Family), Genre aus bestimmten Ländern (z. B. Animation aus JP, KR, CN, TW, HK = Anime), Personen, Stichworte, Mindestbewertung IMDb bzw. RT (Favoriten und Watchlist bleiben immer sichtbar) |
-| Pro Titel | Poster, Originaltitel, englische Beschreibung, Jahr, Laufzeit bzw. Staffeln, Genres, Regie, 3 Hauptdarsteller, IMDb- und RT-Sterne (5 Sterne, halbe Schritte, plus Rohwert) |
+| Pro Titel | Poster, FSK-Badge, Originaltitel, englische Beschreibung, Jahr, Laufzeit bzw. Staffeln, Genres, Regie, 3 Hauptdarsteller, IMDb- und RT-Sterne (5 Sterne, halbe Schritte, plus Rohwert) |
 
 ## Installation auf dem Mac Mini
 

@@ -139,6 +139,16 @@ describe("browse, filters and hide rules", () => {
     await db.execute(sql`delete from hide_rules`);
   });
 
+  it("FSK filter: single age, several ages, unknown", async () => {
+    const n = async (age: string) => (await browse(parseFilters({ providers: "netflix", type: "movie", age }))).total;
+    expect(await n("18")).toBe(20); // 120 Netflix movies, every 6th is 18
+    expect(await n("16")).toBe(39); // "16" and "FSK 16" (40) minus tm200005, removed by an earlier test
+    expect(await n("0,6")).toBe(40);
+    expect(await n("none")).toBe(30); // the 30 Prime movies also on Netflix have no rating
+    const [t] = await query<{ age_rating: number }>(db, sql`select age_rating from titles where jw_id = 'tm200004'`);
+    expect(t.age_rating).toBe(18);
+  });
+
   it("hidden titles disappear and show up under 'Hidden titles'", async () => {
     const { items } = await browse(parseFilters({ providers: "netflix", sort: "title" }));
     const target = items[0];

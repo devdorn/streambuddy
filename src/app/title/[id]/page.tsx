@@ -6,6 +6,7 @@ import { Poster } from "@/components/Poster";
 import { Rating } from "@/components/Stars";
 import { StatusButtons } from "@/components/StatusButtons";
 import { metaLine } from "@/components/TitleCard";
+import { AgeBadge } from "@/components/AgeBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,8 @@ export default async function TitlePage({ params }: { params: Promise<{ id: stri
               {german && <span lang="de">{german}</span>}
             </p>
           )}
-          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-mute tabular">
+          <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-mute tabular">
+            <AgeBadge age={t.age_rating} size="md" />
             <span>{t.type === "tv" ? "Series" : "Movie"}</span>
             {metaLine(t).map((m) => (
               <span key={m}>{m}</span>

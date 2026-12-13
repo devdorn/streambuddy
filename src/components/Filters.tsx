@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { PROVIDERS } from "@/lib/providers";
+import { AgeBadge } from "./AgeBadge";
 
 function useQueryUpdater() {
   const router = useRouter();
@@ -92,6 +93,7 @@ export function Filters({ genres }: { genres: string[] }) {
   const type = params.get("type") ?? "";
   const providers = list("providers");
   const selGenres = list("genres");
+  const selAges = list("age");
   const active =
     [...params.keys()].filter((k) => !["q", "page", "sort"].includes(k)).length;
 
@@ -187,6 +189,26 @@ export function Filters({ genres }: { genres: string[] }) {
           </div>
         </Group>
 
+        <Group label="Age rating (FSK)">
+          <div className="flex flex-wrap gap-1.5">
+            {["0", "6", "12", "16", "18", "none"].map((a) => {
+              const on = selAges.includes(a);
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleIn("age", a)}
+                  aria-label={a === "none" ? "Age rating unknown" : `FSK ${a}`}
+                  className={`flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs ${on ? "border-lamp text-lamp" : "border-line text-mute hover:text-paper"}`}
+                >
+                  {a === "none" ? "Unknown" : <AgeBadge age={Number(a)} />}
+                </button>
+              );
+            })}
+          </div>
+        </Group>
+
         <Group label="Year">
           <div className="grid grid-cols-2 gap-2">
             <input key={`f${params.get("yearFrom") ?? ""}`} className="field tabular" inputMode="numeric" placeholder="From" aria-label="Year from" defaultValue={params.get("yearFrom") ?? ""} onBlur={(e) => update({ yearFrom: e.target.value.trim() || null })} />
@@ -231,7 +253,7 @@ export function Filters({ genres }: { genres: string[] }) {
             className="self-start text-sm text-lamp underline-offset-4 hover:underline"
             onClick={() => {
               const q = params.get("q");
-              update({ status: null, type: null, providers: null, genres: null, minImdb: null, minRt: null, yearFrom: null, yearTo: null, rules: null, q });
+              update({ status: null, type: null, providers: null, genres: null, age: null, minImdb: null, minRt: null, yearFrom: null, yearTo: null, rules: null, q });
             }}
           >
             Reset filters

@@ -17,6 +17,8 @@ export interface BrowseFilters {
   yearTo: number | null;
   minImdb: number | null;
   minRt: number | null;
+  /** FSK values to include: "0","6","12","16","18" and/or "none" (unknown). Empty = all. */
+  ages: string[];
   status: StatusFilter;
   sort: SortKey;
   page: number;
@@ -47,6 +49,7 @@ export function parseFilters(sp: SP): BrowseFilters {
     yearTo: num(sp.yearTo),
     minImdb: num(sp.minImdb),
     minRt: num(sp.minRt),
+    ages: many(sp.age).filter((a) => ["0", "6", "12", "16", "18", "none"].includes(a)),
     status: ["all", "favorites", "watchlist", "watched", "unwatched", "hidden"].includes(status) ? status : "all",
     sort: ["popularity", "imdb", "rt", "year", "title", "added"].includes(sort) ? sort : "popularity",
     page: Math.max(1, Math.floor(num(sp.page) ?? 1)),
@@ -67,6 +70,7 @@ export interface TitleRow {
   year: number | null;
   runtime_min: number | null;
   seasons: number | null;
+  age_rating: number | null;
   genres: string[];
   directors: string[];
   cast: string[];
@@ -108,7 +112,7 @@ function rulesPredicate(profileId: number): SQL {
 
 const SELECT_COLUMNS = sql`
   t.id, t.type, t.tmdb_id, t.jw_path, t.imdb_id, t.original_title, t.title_en, t.title_de, t.overview_en,
-  t.year, t.runtime_min, t.seasons, t.genres, t.directors, t."cast", t.production_countries, t.poster_path, t.available,
+  t.year, t.runtime_min, t.seasons, t.age_rating, t.genres, t.directors, t."cast", t.production_countries, t.poster_path, t.available,
   coalesce((select array_agg(a.provider order by a.provider) from availability a where a.title_id = t.id), '{}') as providers,
   r.imdb_rating, r.imdb_votes, r.rt_score, r.certified_fresh,
   coalesce(s.favorite,false) as favorite, coalesce(s.hidden,false) as hidden,
@@ -144,6 +148,13 @@ export async function browse(f: BrowseFilters, profileId = PROFILE_ID) {
   if (f.yearTo != null) where.push(sql`t.year <= ${f.yearTo}`);
   if (f.minImdb != null) where.push(sql`r.imdb_rating >= ${f.minImdb}`);
   if (f.minRt != null) where.push(sql`r.rt_score >= ${f.minRt}`);
+  if (f.ages.length) {
+    const nums = f.ages.filter((a) => a !== "none").map(Number);
+    const parts: SQL[] = [];
+    if (nums.length) parts.push(sql`t.age_rating in (${sql.join(nums.map((n) => sql`${n}`), sql`, `)})`);
+    if (f.ages.includes("none")) parts.push(sql`t.age_rating is null`);
+    where.push(sql`(${sql.join(parts, sql` or `)})`);
+  }
 
   switch (f.status) {
     case "hidden":

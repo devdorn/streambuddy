@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { imdbToStars, rtToStars, formatRt } from "@/lib/ratings";
-import { mapNode, resolvePackages, absolutePoster } from "@/lib/sync/justwatch";
+import { mapNode, resolvePackages, absolutePoster, parseAgeRating } from "@/lib/sync/justwatch";
 import { parseRatingsTsv } from "@/lib/sync/imdb";
 import { PROVIDERS } from "@/lib/providers";
 
@@ -55,6 +55,14 @@ describe("JustWatch mapping", () => {
     expect(t.rtScore).toBe(83);
     expect(t.tmdbId).toBe(438631);
     expect(t.posterUrl).toBe("https://images.justwatch.com/poster/1/s332/dune.jpg");
+  });
+  it("parses FSK values", () => {
+    expect(parseAgeRating("16")).toBe(16);
+    expect(parseAgeRating("FSK 12")).toBe(12);
+    expect(parseAgeRating(0)).toBe(0);
+    expect(parseAgeRating("TV-MA")).toBeNull();
+    expect(parseAgeRating("14")).toBeNull();
+    expect(parseAgeRating(null)).toBeNull();
   });
   it("fills poster placeholders", () => {
     expect(absolutePoster("/poster/9/{profile}/x.{format}")).toBe("https://images.justwatch.com/poster/9/s332/x.jpg");

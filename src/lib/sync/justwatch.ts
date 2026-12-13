@@ -57,6 +57,7 @@ query GetPopularTitles($filter: TitleFilter, $country: Country!, $first: Int!, $
           externalIds { imdbId tmdbId }
           posterUrl(profile: S332, format: JPG)
           scoring { imdbScore imdbVotes tmdbPopularity tomatoMeter certifiedFresh }
+          ... on MovieOrShowContent { ageCertification }
         }
         de: content(country: $country, language: "de") { title }
         offers(country: $country, platform: WEB, filter: $offerFilter) {
@@ -86,6 +87,7 @@ export interface JwTitle {
   year: number | null;
   runtimeMin: number | null;
   seasons: number | null;
+  ageRating: number | null;
   overviewEn: string | null;
   jwPath: string | null;
   genres: string[];
@@ -244,6 +246,14 @@ export function resolvePackages(
   return map;
 }
 
+/** "16", "FSK 16", "ab 16" → 16. Only the official FSK steps count. */
+export function parseAgeRating(v: unknown): number | null {
+  if (typeof v !== "string" && typeof v !== "number") return null;
+  const m = /(\d{1,2})/.exec(String(v));
+  const n = m ? Number(m[1]) : NaN;
+  return [0, 6, 12, 16, 18].includes(n) ? n : null;
+}
+
 export function absolutePoster(url: string | null | undefined): string | null {
   if (!url) return null;
   if (url.startsWith("http")) return url;
@@ -277,6 +287,7 @@ export function mapNode(node: any, packageMap: Map<string, ProviderKey>, rank = 
     year: typeof c.originalReleaseYear === "number" ? c.originalReleaseYear : null,
     runtimeMin: typeof c.runtime === "number" && c.runtime > 0 ? c.runtime : null,
     seasons: type === "tv" && typeof node.totalSeasonCount === "number" ? node.totalSeasonCount : null,
+    ageRating: parseAgeRating(c.ageCertification),
     overviewEn: c.shortDescription || null,
     jwPath: c.fullPath || null,
     genres: (c.genres ?? []).map((g: { shortName: string }) => GENRES[g.shortName] ?? g.shortName).filter(Boolean),

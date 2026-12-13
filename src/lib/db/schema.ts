@@ -31,6 +31,8 @@ export const titles = pgTable(
     year: integer("year"),
     runtimeMin: integer("runtime_min"),
     seasons: integer("seasons"),
+    /** German age rating (FSK): 0, 6, 12, 16 or 18; null = unknown. */
+    ageRating: integer("age_rating"),
     genres: text("genres").array().notNull().default([]),
     directors: text("directors").array().notNull().default([]),
     cast: text("cast").array().notNull().default([]),

@@ -9,6 +9,7 @@ export interface FakeTitle {
   imdb?: number;
   rt?: number;
   countries?: string[];
+  age?: string;
 }
 
 export function makeCatalog(): FakeTitle[] {
@@ -27,7 +28,7 @@ export function makeCatalog(): FakeTitle[] {
       rt: i % 3 === 0 ? undefined : (i * 7) % 101,
     });
   for (let i = 0; i < 120; i++)
-    out.push({ id: `tm${200000 + i}`, type: "MOVIE", title: `Netflix Movie ${i}`, year: 2000 + (i % 25), genres: ["cmy"], packages: ["nfx"], imdb: 6.5 });
+    out.push({ id: `tm${200000 + i}`, type: "MOVIE", title: `Netflix Movie ${i}`, year: 2000 + (i % 25), genres: ["cmy"], packages: ["nfx"], imdb: 6.5, age: ["0", "6", "12", "16", "18", "FSK 16"][i % 6] });
   for (let i = 0; i < 40; i++)
     out.push({ id: `ts${300000 + i}`, type: "SHOW", title: `Disney Show ${i}`, year: 2015 + (i % 10), genres: ["fml"], packages: ["dnp"] });
   // 20 anime series (Japan) on Netflix, 10 kids' cartoons (Denmark) on Prime, 5 adult animation (US) on Netflix
@@ -66,6 +67,7 @@ function node(t: FakeTitle) {
       externalIds: { imdbId: `tt${t.id.slice(2)}`, tmdbId: t.id.slice(2) },
       posterUrl: `/poster/${t.id}/s332/poster.jpg`,
       scoring: { imdbScore: t.imdb ?? null, imdbVotes: 1234, tmdbPopularity: 10, tomatoMeter: t.rt ?? null, certifiedFresh: false },
+      ageCertification: t.age ?? null,
     },
     de: { title: `${t.title} (DE)` },
     offers: t.packages.map((p) => ({
