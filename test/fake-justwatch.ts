@@ -69,7 +69,7 @@ function node(t: FakeTitle) {
       scoring: { imdbScore: t.imdb ?? null, imdbVotes: 1234, tmdbPopularity: 10, tomatoMeter: t.rt ?? null, certifiedFresh: false },
       ageCertification: t.age ?? null,
     },
-    de: { title: `${t.title} (DE)` },
+    local: { title: `${t.title} (DE)` },
     offers: t.packages.map((p) => ({
       monetizationType: "FLATRATE",
       standardWebURL: `https://example.test/${p}/${t.id}`,

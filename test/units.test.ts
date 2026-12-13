@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { imdbToStars, rtToStars, formatRt } from "@/lib/ratings";
-import { mapNode, resolvePackages, absolutePoster, parseAgeRating } from "@/lib/sync/justwatch";
+import { mapNode, resolvePackages, absolutePoster } from "@/lib/sync/justwatch";
+import { parseAgeRating, primeSearchUrl, appleSearchUrl, localLanguage } from "@/lib/locale";
 import { parseRatingsTsv } from "@/lib/sync/imdb";
 import { PROVIDERS } from "@/lib/providers";
 
@@ -56,13 +57,28 @@ describe("JustWatch mapping", () => {
     expect(t.tmdbId).toBe(438631);
     expect(t.posterUrl).toBe("https://images.justwatch.com/poster/1/s332/dune.jpg");
   });
-  it("parses FSK values", () => {
-    expect(parseAgeRating("16")).toBe(16);
-    expect(parseAgeRating("FSK 12")).toBe(12);
-    expect(parseAgeRating(0)).toBe(0);
-    expect(parseAgeRating("TV-MA")).toBeNull();
-    expect(parseAgeRating("14")).toBeNull();
-    expect(parseAgeRating(null)).toBeNull();
+  it("parses FSK values (DE)", () => {
+    expect(parseAgeRating("16", "DE")).toEqual({ min: 16, label: "16" });
+    expect(parseAgeRating("FSK 12", "DE")).toEqual({ min: 12, label: "12" });
+    expect(parseAgeRating(0, "DE")).toEqual({ min: 0, label: "0" });
+    expect(parseAgeRating("TV-MA", "DE")).toBeNull();
+    expect(parseAgeRating("14", "DE")).toBeNull();
+    expect(parseAgeRating(null, "DE")).toBeNull();
+  });
+  it("parses US and UK ratings, and plain numbers elsewhere", () => {
+    expect(parseAgeRating("PG-13", "US")).toEqual({ min: 13, label: "PG-13" });
+    expect(parseAgeRating("TV-MA", "US")).toEqual({ min: 17, label: "TV-MA" });
+    expect(parseAgeRating("G", "US")).toEqual({ min: 0, label: "G" });
+    expect(parseAgeRating("12A", "GB")).toEqual({ min: 12, label: "12A" });
+    expect(parseAgeRating("15", "GB")).toEqual({ min: 15, label: "15" });
+    expect(parseAgeRating("16", "FR")).toEqual({ min: 16, label: "16" });
+  });
+  it("country-specific search links and language", () => {
+    expect(primeSearchUrl("Dark", "US")).toBe("https://www.amazon.com/gp/video/search?phrase=Dark");
+    expect(primeSearchUrl("Dark", "NO")).toBe("https://www.primevideo.com/search?phrase=Dark");
+    expect(appleSearchUrl("Dark", "AT")).toBe("https://tv.apple.com/at/search?term=Dark");
+    expect(localLanguage("AT")).toBe("de");
+    expect(localLanguage("US")).toBe("en");
   });
   it("fills poster placeholders", () => {
     expect(absolutePoster("/poster/9/{profile}/x.{format}")).toBe("https://images.justwatch.com/poster/9/s332/x.jpg");
@@ -95,5 +111,40 @@ describe("sync time formatting (Europe/Berlin)", () => {
   it("durations", () => {
     expect(formatDuration("2026-12-13T15:06:00Z", "2026-12-13T15:14:16Z")).toBe("8 min");
     expect(formatDuration("2026-12-13T15:06:00Z", "2026-12-13T15:06:40Z")).toBe("40 s");
+  });
+});
+
+import { JustWatchClient } from "@/lib/sync/justwatch";
+describe("COUNTRY=US", () => {
+  it("asks JustWatch for the US catalog in English and reads US ratings", async () => {
+    let vars: Record<string, unknown> = {};
+    const fetcher = async (_u: string, init: RequestInit) => {
+      vars = JSON.parse(String(init.body)).variables;
+      return new Response(
+        JSON.stringify({
+          data: {
+            popularTitles: {
+              edges: [
+                {
+                  node: {
+                    id: "tm9",
+                    objectType: "MOVIE",
+                    content: { title: "Heat", ageCertification: "R", scoring: {} },
+                    local: { title: "Heat" },
+                    offers: [{ monetizationType: "FLATRATE", package: { shortName: "nfx" }, standardWebURL: "https://www.netflix.com/title/9" }],
+                  },
+                },
+              ],
+            },
+          },
+        }),
+        { status: 200 },
+      );
+    };
+    const jw = new JustWatchClient("US", fetcher, 0);
+    const page = await jw.popularPage({ packages: ["nfx"], objectType: "MOVIE", offset: 0, packageMap: new Map([["nfx", "netflix"]]) });
+    expect(vars.country).toBe("US");
+    expect(vars.language).toBe("en");
+    expect(page.titles[0].age).toEqual({ min: 17, label: "R" });
   });
 });

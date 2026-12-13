@@ -28,6 +28,8 @@ services:
     environment:
       DATABASE_URL: postgres://streambuddy:${POSTGRES_PASSWORD}@db:5432/streambuddy
       TZ: ${TZ:-Europe/Berlin}
+      COUNTRY: ${COUNTRY:-DE}
+      CONTENT_LANGUAGE: ${CONTENT_LANGUAGE:-}
     ports:
       - "${BIND_ADDRESS:-0.0.0.0}:${PORT:-3000}:3000"
 
@@ -43,6 +45,8 @@ services:
     environment:
       DATABASE_URL: postgres://streambuddy:${POSTGRES_PASSWORD}@db:5432/streambuddy
       TZ: ${TZ:-Europe/Berlin}
+      COUNTRY: ${COUNTRY:-DE}
+      CONTENT_LANGUAGE: ${CONTENT_LANGUAGE:-}
       SYNC_TIME: ${SYNC_TIME:-04:30}
       ENABLED_PROVIDERS: ${ENABLED_PROVIDERS:-}
       JUSTWATCH_DELAY_MS: ${JUSTWATCH_DELAY_MS:-250}
@@ -50,7 +54,7 @@ services:
       JUSTWATCH_COUNTRIES: ${JUSTWATCH_COUNTRIES:-on}
       IMDB_DATASET: ${IMDB_DATASET:-on}
 
-  # Nightly dump of the database into ./backups (picked up by Time Machine). Keeps 14 days.
+  # Nightly dump of the database into ./backups (include that folder in your machine backup). Keeps 14 days.
   backup:
     image: postgres:17-alpine
     restart: unless-stopped

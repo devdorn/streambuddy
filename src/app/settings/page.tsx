@@ -5,6 +5,7 @@ import { catalogStats, listGenres, PROFILE_ID } from "@/lib/catalog";
 import { providerByKey } from "@/lib/providers";
 import { addRule, deleteRule, requestSync, setUnratedPasses } from "../actions";
 import { formatDuration, formatWhen } from "@/lib/sync-status";
+import { countryName } from "@/lib/locale";
 
 export const dynamic = "force-dynamic";
 
@@ -170,7 +171,7 @@ export default async function SettingsPage() {
         <p className="mt-4 text-sm text-mute tabular">Your rules currently hide {stats.hiddenByRules.toLocaleString("en-US")} titles.</p>
       </Section>
 
-      <Section title="Catalog" intro="Subscription titles in Germany, refreshed every night.">
+      <Section title="Catalog" intro={`Subscription titles in ${countryName()}, refreshed every night.`}>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm tabular sm:grid-cols-[auto_1fr]">
           <dt className="text-mute">Titles</dt>
           <dd>

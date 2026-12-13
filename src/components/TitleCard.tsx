@@ -40,7 +40,7 @@ export function ProviderChips({ titleId, providers }: { titleId: number; provide
   );
 }
 
-export function TitleCard({ t }: { t: TitleRow }) {
+export function TitleCard({ t, ratingSystem = "FSK" }: { t: TitleRow; ratingSystem?: string }) {
   const shownTitle = t.original_title;
   const secondary = t.title_en && t.title_en !== t.original_title ? t.title_en : null;
   return (
@@ -56,7 +56,7 @@ export function TitleCard({ t }: { t: TitleRow }) {
           {secondary && <p className="truncate text-xs text-mute">{secondary}</p>}
         </Link>
         <p className="flex items-center gap-3 text-xs text-mute tabular">
-          <AgeBadge age={t.age_rating} />
+          <AgeBadge age={t.age_rating} label={t.age_label} system={ratingSystem} />
           {metaLine(t).map((m) => (
             <span key={m}>{m}</span>
           ))}

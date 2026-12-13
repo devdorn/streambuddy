@@ -1,9 +1,11 @@
+import { appleSearchUrl, primeSearchUrl } from "./locale";
+
 export type ProviderKey = "netflix" | "disney" | "prime" | "apple";
 
 export interface ProviderDef {
   key: ProviderKey;
   name: string;
-  /** Default JustWatch package short names for Germany (extended at sync time by name matching). */
+  /** Default JustWatch package short names (extended at sync time by name matching). */
   jwPackages: string[];
   /** Matches JustWatch's package clearName, to pick up renamed / ad-tier variants. */
   namePattern: RegExp;
@@ -35,7 +37,7 @@ export const PROVIDERS: ProviderDef[] = [
     jwPackages: ["amp"],
     namePattern: /^amazon prime video( with ads)?$/i,
     color: "#00A8E1",
-    searchUrl: (q) => `https://www.amazon.de/gp/video/search?phrase=${encodeURIComponent(q)}`,
+    searchUrl: (q) => primeSearchUrl(q),
   },
   {
     key: "apple",
@@ -44,7 +46,7 @@ export const PROVIDERS: ProviderDef[] = [
     // "Apple TV+" (renamed "Apple TV" in 2025). The Apple TV *store* (rent/buy, "itu") is excluded.
     namePattern: /^apple tv( ?\+| plus)?$/i,
     color: "#A2AAAD",
-    searchUrl: (q) => `https://tv.apple.com/de/search?term=${encodeURIComponent(q)}`,
+    searchUrl: (q) => appleSearchUrl(q),
   },
 ];
 

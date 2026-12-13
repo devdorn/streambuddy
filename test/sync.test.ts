@@ -45,7 +45,7 @@ describe("full sync against fake JustWatch", () => {
       db,
       sql`select t.*, r.imdb_rating, r.rt_score from titles t join ratings r on r.title_id = t.id where jw_id = 'ts400000'`,
     );
-    expect(t.title_de).toBe("Apple Show 0 (DE)");
+    expect(t.title_local).toBe("Apple Show 0 (DE)");
     expect(t.original_title).toBe("Original ts400000");
     expect(t.cast).toEqual(["Actor A", "Actor B"]);
     expect(t.imdb_rating).toBeCloseTo(8.1);
@@ -145,8 +145,8 @@ describe("browse, filters and hide rules", () => {
     expect(await n("16")).toBe(39); // "16" and "FSK 16" (40) minus tm200005, removed by an earlier test
     expect(await n("0,6")).toBe(40);
     expect(await n("none")).toBe(30); // the 30 Prime movies also on Netflix have no rating
-    const [t] = await query<{ age_rating: number }>(db, sql`select age_rating from titles where jw_id = 'tm200004'`);
-    expect(t.age_rating).toBe(18);
+    const [t] = await query<{ age_rating: number; age_label: string }>(db, sql`select age_rating, age_label from titles where jw_id = 'tm200004'`);
+    expect(t).toEqual({ age_rating: 18, age_label: "18" });
   });
 
   it("Best rated: vote-weighted IMDb + RT beats niche titles and is the default sort", async () => {

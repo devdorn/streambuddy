@@ -7,6 +7,7 @@ import { Rating } from "@/components/Stars";
 import { StatusButtons } from "@/components/StatusButtons";
 import { metaLine } from "@/components/TitleCard";
 import { AgeBadge } from "@/components/AgeBadge";
+import { localLanguage, ratingSystem } from "@/lib/locale";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function TitlePage({ params }: { params: Promise<{ id: stri
   if (!t) notFound();
   const ruleHidden = await hiddenByRules(n);
   const english = t.title_en && t.title_en !== t.original_title ? t.title_en : null;
-  const german = t.title_de && t.title_de !== t.original_title && t.title_de !== t.title_en ? t.title_de : null;
+  const local = t.title_local && t.title_local !== t.original_title && t.title_local !== t.title_en ? t.title_local : null;
 
   return (
     <article className="grid gap-8 md:grid-cols-[minmax(200px,320px)_1fr] md:gap-12">
@@ -41,15 +42,15 @@ export default async function TitlePage({ params }: { params: Promise<{ id: stri
             Back to catalog
           </Link>
           <h1 className="billing mt-3 text-4xl font-bold leading-[1.05] text-paper sm:text-5xl">{t.original_title}</h1>
-          {(english || german) && (
+          {(english || local) && (
             <p className="mt-2 text-mute">
               {english && <span>{english}</span>}
-              {english && german && <span className="mx-2" aria-hidden="true">/</span>}
-              {german && <span lang="de">{german}</span>}
+              {english && local && <span className="mx-2" aria-hidden="true">/</span>}
+              {local && <span lang={localLanguage()}>{local}</span>}
             </p>
           )}
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-mute tabular">
-            <AgeBadge age={t.age_rating} size="md" />
+            <AgeBadge age={t.age_rating} label={t.age_label} system={ratingSystem()} size="md" />
             <span>{t.type === "tv" ? "Series" : "Movie"}</span>
             {metaLine(t).map((m) => (
               <span key={m}>{m}</span>

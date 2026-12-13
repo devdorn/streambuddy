@@ -26,13 +26,16 @@ export const titles = pgTable(
     originalTitle: text("original_title").notNull(),
     originalLanguage: text("original_language"),
     titleEn: text("title_en"),
-    titleDe: text("title_de"),
+    /** Title in the configured country's language (e.g. German for COUNTRY=DE). */
+    titleLocal: text("title_local"),
     overviewEn: text("overview_en"),
     year: integer("year"),
     runtimeMin: integer("runtime_min"),
     seasons: integer("seasons"),
-    /** German age rating (FSK): 0, 6, 12, 16 or 18; null = unknown. */
+    /** Minimum age from the local rating system (FSK 16 → 16, PG-13 → 13); null = unknown. */
     ageRating: integer("age_rating"),
+    /** The rating as shown locally, e.g. "16" (FSK), "PG-13", "TV-MA", "12A". */
+    ageLabel: text("age_label"),
     genres: text("genres").array().notNull().default([]),
     directors: text("directors").array().notNull().default([]),
     cast: text("cast").array().notNull().default([]),

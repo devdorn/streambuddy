@@ -89,7 +89,7 @@ export async function syncCatalog(db: DB, jw: JustWatchClient, runStart: Date, q
     log("package list unavailable, using defaults:", (err as Error).message);
   }
   const packageMap = resolvePackages(defs, packageList);
-  log(`JustWatch packages: ${JSON.stringify(Object.fromEntries(packageMap))}`);
+  log(`country ${jw.country}, JustWatch packages: ${JSON.stringify(Object.fromEntries(packageMap))}`);
 
   const seen = new Map<string, JwTitle>();
   const completed: ProviderKey[] = [];
@@ -142,12 +142,13 @@ export async function syncCatalog(db: DB, jw: JustWatchClient, runStart: Date, q
           jwPath: t.jwPath,
           originalTitle: t.titleEn,
           titleEn: t.titleEn,
-          titleDe: t.titleDe,
+          titleLocal: t.titleLocal,
           overviewEn: t.overviewEn,
           year: t.year,
           runtimeMin: t.runtimeMin,
           seasons: t.seasons,
-          ageRating: t.ageRating,
+          ageRating: t.age?.min ?? null,
+          ageLabel: t.age?.label ?? null,
           genres: t.genres,
           posterPath: t.posterUrl,
           popularity: t.popularity,
@@ -163,12 +164,13 @@ export async function syncCatalog(db: DB, jw: JustWatchClient, runStart: Date, q
           jwPath: sql`excluded.jw_path`,
           originalTitle: sql`case when ${titles.enrichedAt} is null then excluded.original_title else ${titles.originalTitle} end`,
           titleEn: sql`excluded.title_en`,
-          titleDe: sql`excluded.title_de`,
+          titleLocal: sql`excluded.title_local`,
           overviewEn: sql`coalesce(excluded.overview_en, ${titles.overviewEn})`,
           year: sql`excluded.year`,
           runtimeMin: sql`excluded.runtime_min`,
           seasons: sql`excluded.seasons`,
           ageRating: sql`coalesce(excluded.age_rating, ${titles.ageRating})`,
+          ageLabel: sql`coalesce(excluded.age_label, ${titles.ageLabel})`,
           genres: sql`excluded.genres`,
           posterPath: sql`coalesce(excluded.poster_path, ${titles.posterPath})`,
           popularity: sql`excluded.popularity`,
@@ -246,7 +248,7 @@ export async function syncEnrichment(db: DB, jw: JustWatchClient) {
     const batch = todo.slice(i, i + 25);
     let data: Record<string, unknown>;
     try {
-      data = await jw.gql<Record<string, unknown>>(enrichmentQuery(batch.map((b) => b.jwId)), { country: "DE" });
+      data = await jw.gql<Record<string, unknown>>(enrichmentQuery(batch.map((b) => b.jwId)), { country: jw.country });
     } catch (err) {
       if (i === 0) return { skipped: `not supported by JustWatch right now (${(err as Error).message})` };
       log("enrich batch failed:", (err as Error).message);
@@ -286,7 +288,7 @@ export async function syncCountries(db: DB, jw: JustWatchClient) {
     const batch = todo.slice(i, i + 50);
     let data: Record<string, unknown>;
     try {
-      data = await jw.gql<Record<string, unknown>>(countriesQuery(batch.map((b) => b.jwId)), { country: "DE" });
+      data = await jw.gql<Record<string, unknown>>(countriesQuery(batch.map((b) => b.jwId)), { country: jw.country });
     } catch (err) {
       if (i === 0) return { skipped: `not supported by JustWatch right now (${(err as Error).message})` };
       log("countries batch failed:", (err as Error).message);

@@ -1,101 +1,114 @@
 # Streambuddy
 
-Ein Katalog für **Netflix, Disney+, Prime Video und Apple TV**: jeder Film und jede Serie genau einmal, egal auf wie vielen Diensten er läuft, mit einheitlichen Infos, IMDb- und Rotten-Tomatoes-Sternen, deinen Markierungen und Ausblende-Regeln. Geschaut wird weiterhin im Portal: Ein Klick auf den Dienst öffnet den Titel direkt dort.
+One catalog for **Netflix, Disney+, Prime Video and Apple TV**: every movie and series exactly once, no matter how many of your services carry it, with the same information for each title, IMDb and Rotten Tomatoes stars, your own marks and hide rules. You still watch in the services' own apps: one click on a service opens the title right there.
 
-- **Keine Accounts, keine API-Keys.** Die Daten kommen von JustWatch (Katalog, direkte Links, IMDb- und RT-Werte) und aus dem öffentlichen IMDb-Datensatz.
-- **Läuft auf dem Mac Mini** in Docker (Web-App, nächtlicher Sync, PostgreSQL, tägliches Backup), erreichbar über Tailscale.
-- **PWA**: Auf iPhone und iPad über *Share → Add to Home Screen* wie eine App nutzbar.
+- **No accounts, no API keys.** Availability, direct links and scores come from JustWatch; IMDb ratings from IMDb's public dataset.
+- **Self-hosted with Docker** (web app, nightly sync, PostgreSQL, daily backup) on any always-on machine: a home server, a NAS, a Mac mini.
+- **Installable as an app (PWA)** on iPhone, iPad and Android via *Add to Home Screen*.
+- **Works for your country**: `COUNTRY=DE` (default), `AT`, `US`, `GB`, `FR`, … selects the catalog, the local title and the age rating system.
 
-> **Wichtig:** JustWatch bietet keine offizielle kostenlose API. Streambuddy nutzt dieselbe Schnittstelle wie justwatch.com, nur für private Zwecke und mit Pausen zwischen den Abfragen. Ändert JustWatch etwas, schlägt der Sync fehl (sichtbar unter *Settings → Sync*). Deine Favoriten, Ausblendungen und Regeln liegen in deiner eigenen Datenbank und bleiben davon unberührt.
+> **Please read [Disclaimer](#disclaimer) first.** Streambuddy uses JustWatch's unofficial web endpoint. It is meant for personal use on your own machine, not as a public service.
 
-## Funktionen
+## Features
 
 | | |
 |---|---|
-| Suche | Titel (Original, Englisch, Deutsch), Regie und Cast |
-| Filter | Dienst, Film/Serie, Genre, Jahr, FSK-Altersfreigabe (Mehrfachauswahl, auch „Unknown“), Mindestbewertung IMDb / RT |
-| Sortierung | **Best rated** (Standard: IMDb nach Stimmenzahl gewichtet; Rotten Tomatoes zählt mit 25 % nur bei viel gesehenen Titeln ab 20.000 IMDb-Stimmen), Trending now (aktuelle Beliebtheit laut TMDB), IMDb, Rotten Tomatoes, neueste zuerst, zuletzt hinzugekommen, A–Z |
-| Markierungen | Favorite, Watchlist, Watched, Hide (ausblenden) |
-| Hide-Regeln | ganze Genres, Genre-Kombinationen (z. B. Animation + Kids & Family), Genre aus bestimmten Ländern (z. B. Animation aus JP, KR, CN, TW, HK = Anime), Personen, Stichworte, Mindestbewertung IMDb bzw. RT (Favoriten und Watchlist bleiben immer sichtbar) |
-| Pro Titel | Poster, FSK-Badge, Originaltitel, englische Beschreibung, Jahr, Laufzeit bzw. Staffeln, Genres, Regie, 3 Hauptdarsteller, IMDb- und RT-Sterne (5 Sterne, halbe Schritte, plus Rohwert) |
+| One entry per title | A movie on Netflix and Prime shows up once, with both services |
+| Search | Original, English and local title, director and cast |
+| Filters | Service, movie/series, genre, year, age rating (multi-select, incl. "Unknown"), minimum IMDb / Rotten Tomatoes |
+| Sorting | **Best rated** (default, see below), Trending now, IMDb, Rotten Tomatoes, newest, recently added, A–Z |
+| Marks | Favorite, Watchlist, Watched, Hide |
+| Hide rules | Genres, genre combinations (e.g. Animation + Kids & Family), a genre from certain countries (e.g. Animation from JP, KR, CN, TW, HK), people, keywords, minimum IMDb or RT. Favorites and watchlist titles always stay visible. |
+| Per title | Poster, age rating badge, original title, English description, year, runtime or seasons, genres, director, top cast, production country, IMDb and RT as 5 stars (half steps) plus the raw value |
 
-## Installation auf dem Mac Mini
+**Best rated** ranks by IMDb, weighted by the number of votes (a Bayesian average like IMDb's Top 250), so a 9.5 with 40 votes doesn't beat an 8.7 with 400,000. Rotten Tomatoes' Tomatometer is the share of positive reviews and its review count isn't available, so a niche title with six friendly reviews shows 100 %. It therefore only counts (25 %) for widely seen titles with at least 20,000 IMDb votes.
 
-**Voraussetzungen:** Docker ([OrbStack](https://orbstack.dev) ist auf Apple Silicon schlank und startet mit dem Mac, alternativ Docker Desktop mit *Start Docker Desktop when you sign in*), `git`, Tailscale.
+## Install
+
+**You need** Docker with Compose v2 and `git`. On a Mac that's [Docker Desktop](https://www.docker.com/products/docker-desktop/) or [OrbStack](https://orbstack.dev); on Linux, Docker Engine.
 
 ```bash
-git clone git@github.com:devdorn/streambuddy.git ~/Code/streambuddy
-cd ~/Code/streambuddy
+git clone https://github.com/devdorn/streambuddy.git
+cd streambuddy
 cp .env.example .env
-sed -i '' "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
+sed -i.bak "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env && rm .env.bak
 docker compose up -d --build
 ```
 
-Die Datenbank liegt danach in `~/Code/streambuddy/data/postgres`. Die `sed`-Zeile setzt ein zufälliges Datenbank-Passwort in der `.env`. Die Befehlsblöcke enthalten bewusst keine `#`-Kommentare, weil zsh sie beim Einfügen nicht als Kommentar erkennt.
+The `sed` line puts a random database password into `.env`. Change `COUNTRY` there if you're not in Germany.
 
-Beim ersten Start lädt der Worker sofort den kompletten Katalog. Das dauert etwa 10 Minuten. Den Fortschritt siehst du mit `docker compose logs -f worker`.
+On first start the worker loads the full catalog right away, which takes about 10 minutes. Follow it with `docker compose logs -f worker`.
 
-**Aufrufen:** `http://<name-des-mac-mini>:3000` von jedem Gerät in deinem Tailnet.
+Open `http://<your-machine>:3000`.
 
-### Optional: HTTPS über Tailscale (empfohlen für die PWA)
+### Reach it from your phone
+
+The app has no login, so keep it inside your own network. A simple way to use it on the go is [Tailscale](https://tailscale.com): install it on the server and your devices, then open `http://<server-name>:3000`. For HTTPS, which iOS needs for a proper home-screen app:
 
 ```bash
 tailscale serve --bg 3000
 ```
 
-Danach ist Streambuddy unter `https://<mac-mini>.<dein-tailnet>.ts.net` erreichbar. Diese Adresse öffnest du auf dem iPhone/iPad und legst sie mit *Share → Add to Home Screen* ab.
+That serves Streambuddy at `https://<server-name>.<your-tailnet>.ts.net`. Open it in Safari and choose *Share → Add to Home Screen*. To stop the port being reachable on your local network as well, set `BIND_ADDRESS=127.0.0.1` in `.env` and run `docker compose up -d`.
 
-Damit der Port nur noch im Tailnet und nicht mehr im Heimnetz erreichbar ist, trägst du in der `.env` `BIND_ADDRESS=127.0.0.1` ein (nur zusammen mit `tailscale serve`) oder die Tailscale-IP des Mac Mini (`100.x.y.z`). Danach `docker compose up -d`.
+**Mac as the server:** Docker Desktop and OrbStack only start after a user signs in. Turn on *Start … when you sign in* and, if the Mac runs without a screen, automatic login in macOS (not available with FileVault), so Streambuddy comes back after a power cut.
 
-## Betrieb
+## Operating it
 
-| Aufgabe | Befehl |
+| Task | Command |
 |---|---|
 | Status | `docker compose ps` |
-| Logs | `docker compose logs -f worker` bzw. `web` |
-| Sync sofort starten | Web-App → *Settings → Sync now*, oder `docker compose exec worker node dist/sync-cli.cjs` |
-| Nur einen Schritt ausführen (`catalog`, `enrich`, `countries`, `imdb`) | `docker compose exec worker node dist/sync-cli.cjs countries` |
-| Schnelltest-Sync (je Dienst ca. 2.000 Titel, löscht nichts) | `docker compose exec worker node dist/sync-cli.cjs --quick` |
-| Sync-Uhrzeit ändern | `SYNC_TIME=04:30` in `.env`, dann `docker compose up -d` |
-| Update auf neueste Version | `./scripts/update.sh` |
-| Automatische Updates | `crontab -e` → `15 4 * * * cd ~/Code/streambuddy && ./scripts/update.sh >> update.log 2>&1` |
-| Stoppen | `docker compose down` (Daten bleiben erhalten) |
+| Logs | `docker compose logs -f worker` (or `web`) |
+| Sync now | In the app: *Settings → Sync now*, or `docker compose exec worker node dist/sync-cli.cjs` |
+| Run one step (`catalog`, `enrich`, `countries`, `imdb`) | `docker compose exec worker node dist/sync-cli.cjs countries` |
+| Quick test sync (about 2,000 titles per service, removes nothing) | `docker compose exec worker node dist/sync-cli.cjs --quick` |
+| Change the sync time | `SYNC_TIME=04:30` in `.env`, then `docker compose up -d` |
+| Update to the latest version | `./scripts/update.sh` |
+| Update automatically | `crontab -e` → `15 4 * * * cd /path/to/streambuddy && ./scripts/update.sh >> update.log 2>&1` |
+| Stop | `docker compose down` (your data stays) |
 
-### Wo die Daten liegen
+### Where your data lives
 
-| Ordner | Inhalt |
+| Folder | Contents |
 |---|---|
-| `data/postgres/` | Die Datenbankdateien als normaler Ordner im Projekt. Kein Docker-Befehl löscht sie, auch nicht `docker compose down -v`. |
-| `backups/` | Täglicher, konsistenter Export (`streambuddy-YYYY-MM-DD.sql.gz`), 14 Tage aufbewahrt. |
+| `data/postgres/` | The database files, as a plain folder in the project. No Docker command deletes it, not even `docker compose down -v`. |
+| `backups/` | A consistent dump every day (`streambuddy-YYYY-MM-DD.sql.gz`), kept for 14 days. |
 
-Beide Pfade lassen sich in der `.env` ändern (`DATA_DIR`, `BACKUP_DIR`). Beide stehen nicht in Git.
+Both paths can be changed in `.env` (`DATA_DIR`, `BACKUP_DIR`) and neither is in Git. Include `backups/` in your machine's backup. The files in `data/postgres/` change while the database runs, so a copy of them isn't reliable; the dumps are.
 
-Für Time Machine zählen die Dateien in `backups/`. Die Dateien in `data/postgres/` ändern sich, während die Datenbank läuft, und sind als Kopie nicht zuverlässig. Wer Platz sparen will, nimmt sie aus Time Machine heraus:
-
-```bash
-tmutil addexclusion ~/Code/streambuddy/data
-```
-
-### Backup und Restore
-
-| Aufgabe | Befehl |
+| Task | Command |
 |---|---|
-| Sofort sichern | `./scripts/backup-now.sh` |
-| Wiederherstellen (in eine leere Datenbank) | `./scripts/restore.sh backups/streambuddy-2026-12-13.sql.gz` |
+| Back up now | `./scripts/backup-now.sh` |
+| Restore into an empty database | `./scripts/restore.sh backups/streambuddy-2026-12-13.sql.gz` |
 
-Ist die Datenbank nicht leer, bricht `restore.sh` ab und zeigt, wie man den aktuellen Stand beiseitelegt (`data/postgres` → `data/postgres.old`).
+If the database isn't empty, `restore.sh` stops and explains how to move the current one aside. Only your own data really matters (`user_title_state`, `hide_rules`); the catalog is rebuilt on every sync.
 
-Wirklich wertvoll sind nur deine eigenen Daten (`user_title_state`, `hide_rules`). Der Katalog wird bei jedem Sync neu aufgebaut.
+## How the sync works
 
-## Wie der Sync funktioniert
+1. **Catalog:** For each service and type (movie/series), all subscription titles for your country. JustWatch returns at most 1,999 titles per query, so large catalogs are split by release year and, if needed, by genre. Every title is stored once by its JustWatch id, with the services attached.
+2. **Expired offers:** Whatever no longer appears in a complete listing of a service leaves the catalog. Your marks stay and apply again if the title comes back.
+3. **Enrichment (optional):** Original title, director and top cast, 25 titles per request, only for new titles. If JustWatch rejects these fields the step is skipped and everything else keeps working (`JUSTWATCH_ENRICH=off`).
+4. **Production countries (optional):** 50 titles per request, only for new titles, used by "genre from countries" rules (`JUSTWATCH_COUNTRIES=off`).
+5. **IMDb dataset:** `title.ratings.tsv.gz` from datasets.imdbws.com refreshes IMDb ratings (`IMDB_DATASET=off`).
 
-1. **Katalog:** Pro Dienst und Typ (Film/Serie) werden alle Abo-Titel für Deutschland abgefragt. JustWatch liefert pro Abfrage höchstens 1.999 Titel, deshalb teilt Streambuddy große Kataloge automatisch nach Erscheinungsjahren und, wenn nötig, nach Genres auf. Jeder Titel wird über seine JustWatch-ID genau einmal gespeichert, die Dienste hängen daran.
-2. **Abgelaufene Angebote:** Was bei einem vollständig gelesenen Dienst nicht mehr auftaucht, verschwindet aus dem Katalog. Deine Markierungen bleiben gespeichert und gelten wieder, sobald der Titel zurückkommt.
-3. **Anreicherung (optional):** Originaltitel, Regie und Hauptdarsteller werden in Paketen zu je 25 Titeln nachgeladen, nur für neue Titel. Lehnt JustWatch diese Felder ab, wird der Schritt übersprungen und alles andere läuft weiter (`JUSTWATCH_ENRICH=off` schaltet ihn ganz ab).
-4. **Produktionsländer (optional):** werden in Paketen zu je 50 Titeln nachgeladen, nur für neue Titel, und dienen der Regel „Genre aus bestimmten Ländern“. Lehnt JustWatch das Feld ab, wird nur dieser Schritt übersprungen (`JUSTWATCH_COUNTRIES=off` schaltet ihn ab).
-5. **IMDb-Datensatz:** `title.ratings.tsv.gz` von datasets.imdbws.com aktualisiert die IMDb-Werte (`IMDB_DATASET=off` schaltet das ab).
+A full first sync of four services in Germany is about 23,000 titles and takes roughly 10 minutes; nightly syncs are shorter.
 
-## Entwicklung
+## Configuration
+
+All settings live in `.env`; see [`.env.example`](.env.example) for the full list with comments. The most important ones:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `COUNTRY` | `DE` | Catalog country (ISO code) |
+| `CONTENT_LANGUAGE` | from country | Language of the local title |
+| `TZ` | `Europe/Berlin` | Time zone for the sync and all times shown |
+| `SYNC_TIME` | `04:30` | Daily sync, local time |
+| `ENABLED_PROVIDERS` | all four | e.g. `netflix,prime` |
+| `JUSTWATCH_DELAY_MS` | `250` | Pause between JustWatch requests |
+
+Age ratings: Germany and Austria use the FSK steps (0, 6, 12, 16, 18), the US the MPA and TV ratings (G … NC-17, TV-Y … TV-MA), the UK the BBFC ratings. Other countries use the number in the rating. The filter groups all of them the same way (all ages, 6+, 12+, 16+, 18+), and the badge colors follow the FSK colors by age.
+
+## Development
 
 ```bash
 npm install
@@ -105,20 +118,30 @@ npm test
 npm run typecheck
 ```
 
-**Aufbau:** Next.js 16 (App Router, Server Actions), TypeScript, Tailwind CSS 4, Drizzle ORM, PostgreSQL 17 (lokal alternativ PGlite).
+`pglite://` runs an embedded PostgreSQL (PGlite), so no database server is needed for development. The seed adds a few demo titles; the tests run the whole sync against a simulated JustWatch endpoint.
+
+**Stack:** Next.js 16 (App Router, Server Actions), TypeScript, Tailwind CSS 4, Drizzle ORM, PostgreSQL 17.
 
 ```
-src/app/                Seiten: Katalog (/), Titel (/title/[id]), Settings, /go/[id]/[provider] (Weiterleitung ins Portal)
-src/components/         Karten, Sterne, Filter, Markierungs-Buttons
-src/lib/catalog.ts      Abfragen, Filter, Hide-Regeln (SQL)
-src/lib/sync/           JustWatch-Client, IMDb-Datensatz, Sync-Ablauf
-src/lib/db/             Schema + Migrationen (drizzle/)
-src/worker.ts           Zeitplan + „Sync now“-Anfragen
-test/                   Tests inkl. simuliertem JustWatch-Endpunkt
+src/app/                pages: catalog (/), title (/title/[id]), settings, /go/[id]/[provider] (redirect to the service)
+src/components/         cards, stars, age badge, filters, mark buttons
+src/lib/catalog.ts      queries, filters, hide rules (SQL)
+src/lib/locale.ts       country, language, age rating systems, search links
+src/lib/sync/           JustWatch client, IMDb dataset, sync steps
+src/lib/db/             schema; migrations in drizzle/
+src/worker.ts           daily schedule and "Sync now" requests
+test/                   tests incl. a simulated JustWatch endpoint
 ```
 
-Das Datenmodell ist bereits für mehrere Profile vorbereitet (`profiles`, `profile_id`). Phase 1 nutzt nur Profil 1.
+The data model already supports several profiles (`profiles`, `profile_id`); the app currently uses one.
 
-## Datenquellen
+## Disclaimer
 
-Verfügbarkeit, Links und Bewertungen stammen von [JustWatch](https://www.justwatch.com), IMDb-Bewertungen aus den [IMDb Non-Commercial Datasets](https://developer.imdb.com/non-commercial-datasets/) (nur für private, nicht-kommerzielle Nutzung). Streambuddy ist ein privates Tool und nicht für Veröffentlichung oder Weitergabe gedacht.
+- Streambuddy is a personal project and is **not affiliated with or endorsed by** JustWatch, IMDb, Rotten Tomatoes, Netflix, Disney, Amazon or Apple. All trademarks belong to their owners.
+- **JustWatch** offers no free public API. Streambuddy uses the same GraphQL endpoint as justwatch.com, with a pause between requests. That endpoint is undocumented and can change or be blocked at any time, and its use may not be covered by JustWatch's terms. Run Streambuddy **only for yourself**, don't offer it as a public service, and keep the request delay.
+- **IMDb ratings** come from the [IMDb Non-Commercial Datasets](https://developer.imdb.com/non-commercial-datasets/), which may only be used for personal, non-commercial purposes.
+- Posters are loaded from JustWatch's image servers when you browse; Streambuddy doesn't store or redistribute them.
+
+## License
+
+[MIT](LICENSE)

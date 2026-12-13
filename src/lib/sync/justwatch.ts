@@ -3,11 +3,14 @@
  * No account, no key. Unofficial: if JustWatch changes the schema, the sync fails until
  * this file is adjusted (your favorites/rules are unaffected – they live in your own DB).
  *
+ * Country: COUNTRY in .env (default DE) – see src/lib/locale.ts.
+ *
  * Limits: one filter returns at most 1,999 titles (offset + first < 2000), so big catalogs
  * are split into release-year ranges (and genres if a single year is still too big).
  */
 import { fetchWithRetry, sleep } from "../http";
 import type { ProviderDef, ProviderKey } from "../providers";
+import { country as configuredCountry, localLanguage, parseAgeRating, type AgeRating } from "../locale";
 
 export const JW_URL = process.env.JUSTWATCH_URL || "https://apis.justwatch.com/graphql";
 export const JW_IMAGES = "https://images.justwatch.com";
@@ -40,7 +43,7 @@ export const GENRES: Record<string, string> = {
 };
 
 const POPULAR_QUERY = `
-query GetPopularTitles($filter: TitleFilter, $country: Country!, $first: Int!, $offset: Int, $offerFilter: OfferFilter!) {
+query GetPopularTitles($filter: TitleFilter, $country: Country!, $language: Language!, $first: Int!, $offset: Int, $offerFilter: OfferFilter!) {
   popularTitles(country: $country, filter: $filter, first: $first, sortBy: POPULAR, sortRandomSeed: 0, offset: $offset) {
     edges {
       node {
@@ -59,7 +62,7 @@ query GetPopularTitles($filter: TitleFilter, $country: Country!, $first: Int!, $
           scoring { imdbScore imdbVotes tmdbPopularity tomatoMeter certifiedFresh }
           ... on MovieOrShowContent { ageCertification }
         }
-        de: content(country: $country, language: "de") { title }
+        local: content(country: $country, language: $language) { title }
         offers(country: $country, platform: WEB, filter: $offerFilter) {
           monetizationType
           standardWebURL
@@ -83,11 +86,11 @@ export interface JwTitle {
   jwId: string;
   type: "movie" | "tv";
   titleEn: string;
-  titleDe: string | null;
+  titleLocal: string | null;
   year: number | null;
   runtimeMin: number | null;
   seasons: number | null;
-  ageRating: number | null;
+  age: AgeRating | null;
   overviewEn: string | null;
   jwPath: string | null;
   genres: string[];
@@ -110,7 +113,7 @@ type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 export class JustWatchClient {
   requests = 0;
   constructor(
-    private readonly country = "DE",
+    readonly country = configuredCountry(),
     private readonly fetcher: Fetcher = (u, i) => fetchWithRetry(u, i, { retries: 4, timeoutMs: 30000 }),
     private readonly delayMs = Number(process.env.JUSTWATCH_DELAY_MS ?? 250),
   ) {}
@@ -157,6 +160,7 @@ export class JustWatchClient {
   }): Promise<{ titles: JwTitle[]; count: number }> {
     const data = await this.gql<{ popularTitles: { edges: { node: unknown }[] } }>(POPULAR_QUERY, {
       country: this.country,
+      language: localLanguage(this.country),
       first: opts.first ?? PAGE,
       offset: opts.offset || null,
       offerFilter: { bestOnly: false },
@@ -171,7 +175,7 @@ export class JustWatchClient {
     });
     const edges = data.popularTitles?.edges ?? [];
     const titles = edges
-      .map((e, i) => mapNode(e.node, opts.packageMap, opts.offset + i))
+      .map((e, i) => mapNode(e.node, opts.packageMap, opts.offset + i, this.country))
       .filter((t): t is JwTitle => t !== null);
     return { titles, count: edges.length };
   }
@@ -246,14 +250,6 @@ export function resolvePackages(
   return map;
 }
 
-/** "16", "FSK 16", "ab 16" → 16. Only the official FSK steps count. */
-export function parseAgeRating(v: unknown): number | null {
-  if (typeof v !== "string" && typeof v !== "number") return null;
-  const m = /(\d{1,2})/.exec(String(v));
-  const n = m ? Number(m[1]) : NaN;
-  return [0, 6, 12, 16, 18].includes(n) ? n : null;
-}
-
 export function absolutePoster(url: string | null | undefined): string | null {
   if (!url) return null;
   if (url.startsWith("http")) return url;
@@ -261,7 +257,7 @@ export function absolutePoster(url: string | null | undefined): string | null {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function mapNode(node: any, packageMap: Map<string, ProviderKey>, rank = 0): JwTitle | null {
+export function mapNode(node: any, packageMap: Map<string, ProviderKey>, rank = 0, country = configuredCountry()): JwTitle | null {
   if (!node?.id || !node.content) return null;
   const c = node.content;
   const type = node.objectType === "SHOW" ? "tv" : node.objectType === "MOVIE" ? "movie" : null;
@@ -283,11 +279,11 @@ export function mapNode(node: any, packageMap: Map<string, ProviderKey>, rank = 
     jwId: String(node.id),
     type,
     titleEn: c.title || "Untitled",
-    titleDe: node.de?.title ?? null,
+    titleLocal: node.local?.title ?? null,
     year: typeof c.originalReleaseYear === "number" ? c.originalReleaseYear : null,
     runtimeMin: typeof c.runtime === "number" && c.runtime > 0 ? c.runtime : null,
     seasons: type === "tv" && typeof node.totalSeasonCount === "number" ? node.totalSeasonCount : null,
-    ageRating: parseAgeRating(c.ageCertification),
+    age: parseAgeRating(c.ageCertification, country),
     overviewEn: c.shortDescription || null,
     jwPath: c.fullPath || null,
     genres: (c.genres ?? []).map((g: { shortName: string }) => GENRES[g.shortName] ?? g.shortName).filter(Boolean),

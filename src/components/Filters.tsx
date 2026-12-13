@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { PROVIDERS } from "@/lib/providers";
 import { AgeBadge } from "./AgeBadge";
+import { AGE_BUCKETS } from "@/lib/locale";
 
 function useQueryUpdater() {
   const router = useRouter();
@@ -81,7 +82,16 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-export function Filters({ genres }: { genres: string[] }) {
+export function Filters({
+  genres,
+  ratingSystem = "FSK",
+  fskLabels = true,
+}: {
+  genres: string[];
+  ratingSystem?: string;
+  /** DE/AT: show the FSK numbers; elsewhere the generic age groups. */
+  fskLabels?: boolean;
+}) {
   const { params, update } = useQueryUpdater();
   const [open, setOpen] = useState(false);
   const list = (k: string) => (params.get(k) ?? "").split(",").filter(Boolean);
@@ -190,20 +200,21 @@ export function Filters({ genres }: { genres: string[] }) {
           </div>
         </Group>
 
-        <Group label="Age rating (FSK)">
+        <Group label={fskLabels ? `Age rating (${ratingSystem})` : "Age rating"}>
           <div className="flex flex-wrap gap-1.5">
-            {["0", "6", "12", "16", "18", "none"].map((a) => {
+            {[...AGE_BUCKETS.map((b) => b.key), "none"].map((a) => {
               const on = selAges.includes(a);
+              const b = AGE_BUCKETS.find((x) => x.key === a);
               return (
                 <button
                   key={a}
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleIn("age", a)}
-                  aria-label={a === "none" ? "Age rating unknown" : `FSK ${a}`}
+                  aria-label={!b ? "Age rating unknown" : fskLabels ? `${ratingSystem} ${a}` : b.label}
                   className={`flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs ${on ? "border-lamp text-lamp" : "border-line text-mute hover:text-paper"}`}
                 >
-                  {a === "none" ? "Unknown" : <AgeBadge age={Number(a)} />}
+                  {!b ? "Unknown" : <AgeBadge age={b.min} label={fskLabels ? a : b.label} system={ratingSystem} />}
                 </button>
               );
             })}

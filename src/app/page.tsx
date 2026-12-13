@@ -4,6 +4,7 @@ import { browse, listGenres, parseFilters, PAGE_SIZE } from "@/lib/catalog";
 import { Filters, SearchBox } from "@/components/Filters";
 import { TitleCard } from "@/components/TitleCard";
 import { formatWhen, syncState, type SyncState } from "@/lib/sync-status";
+import { country, ratingSystem } from "@/lib/locale";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
     <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
       <aside className="min-w-0 lg:sticky lg:top-24 lg:-mx-2 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overflow-x-hidden lg:px-2 lg:py-1">
         <Suspense>
-          <Filters genres={genres} />
+          <Filters genres={genres} ratingSystem={ratingSystem()} fskLabels={country() === "DE" || country() === "AT"} />
         </Suspense>
       </aside>
 
@@ -61,7 +62,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
             {items.map((t) => (
               <li key={t.id} className="flex">
-                <TitleCard t={t} />
+                <TitleCard t={t} ratingSystem={ratingSystem()} />
               </li>
             ))}
           </ul>

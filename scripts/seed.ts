@@ -1,7 +1,7 @@
 /**
  * Demo data for local development (no network needed):
  *   DATABASE_URL=pglite://./.data/pglite npm run seed && npm run dev
- * Do not run against your real database – it adds fake demo rows.
+ * Do not run against your real database: it adds demo rows.
  */
 import { migrateDb } from "../src/lib/db/migrate";
 import { availability, ratings, titles, userTitleState } from "../src/lib/db/schema";
@@ -41,7 +41,7 @@ async function main() {
         type,
         originalTitle: title,
         titleEn: title,
-        titleDe: title,
+        titleLocal: title,
         overviewEn: overview,
         year,
         runtimeMin: type === "movie" ? n : 50,
